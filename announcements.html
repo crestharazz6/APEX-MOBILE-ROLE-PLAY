@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<meta name="description" content="APEX MOBILE RP - Your City. Your Rules. Your Life.">
+<title>Announcements | APEX MOBILE RP</title>
+<link rel="stylesheet" href="style.css">
+<style>
+#adminBox{display:none;background:#0c0c0e;border:1px solid #2a2412;border-radius:12px;padding:14px;margin:0 0 20px}
+#adminBox h3{margin:0 0 10px;color:#f0d36d}
+#adminBox input,#adminBox textarea{width:100%;box-sizing:border-box;background:#050505;color:#fff;border:1px solid #2a2412;border-radius:8px;padding:10px;margin-bottom:10px;font:inherit}
+#adminBox textarea{min-height:110px}
+#adminMsg{color:#f0d36d;font-size:13px;margin-top:8px}
+.del{background:none;border:1px solid #b58a22;color:#f0d36d;border-radius:6px;padding:4px 10px;margin-top:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <a class="logo" href="index.html" style="text-decoration:none">APEX MOBILE RP</a>
+    <button class="signin" id="signBtn" onclick="openModal()">Sign In</button>
+  </div>
+  <nav><a href="index.html">Home</a><a href="about.html">About Game</a><a href="rules.html">RP Rules</a><a href="organisations.html">Organisations</a><a href="join.html">How to Join</a><a href="announcements.html" class="on">Announcements</a></nav>
+</header>
+<main>
+
+<div class="pagehead"><h1>ANNOUNCEMENTS</h1></div>
+<section>
+  <div class="box-text">Latest news and updates from the APEX MOBILE RP team.</div>
+
+  <div id="adminBox">
+    <h3>ADMIN: POST NEWS</h3>
+    <input id="newsTitle" placeholder="Title" maxlength="100" autocomplete="off">
+    <textarea id="newsBody" placeholder="Write the news here..." maxlength="2000"></textarea>
+    <button class="btn gold" onclick="postNews()">POST NEWS</button>
+    <div id="adminMsg"></div>
+  </div>
+
+  <h2>LATEST NEWS</h2>
+  <div class="grid" id="newsList">
+    <div class="box-text">Loading...</div>
+  </div>
+</section>
+</main>
+<footer>
+  &copy; 2026 APEX MOBILE RP. ALL RIGHTS RESERVED.
+  <span>YOUR CITY. YOUR RULES. YOUR LIFE.</span>
+</footer>
+<script src="script.js"></script>
+<script>
+var admins = [
+  'l7aplAtWWEQXa7QJjr9fkKRBDCk1',
+  '3AElu5MNaxTp9trOAAVXtyFLMKI2'
+];
+var wasAdmin = null;
+
+function isAdminUser(){
+  return currentUser && admins.indexOf(currentUser.uid) !== -1;
+}
+
+function loadNews(){
+  var list = document.getElementById('newsList');
+  var q = fs.query(fs.collection(db, 'announcements'), fs.orderBy('createdAt', 'desc'));
+  fs.getDocs(q).then(function(snap){
+    list.innerHTML = '';
+    if (snap.empty) {
+      var e = document.createElement('div');
+      e.className = 'box-text';
+      e.textContent = 'No announcements yet.';
+      list.appendChild(e);
+      return;
+    }
+    snap.forEach(function(d){
+      var x = d.data();
+      var card = document.createElement('div');
+      card.className = 'card';
+
+      var icon = document.createElement('div');
+      icon.className = 'icon';
+      icon.innerHTML = '&#128226;';
+
+      var h = document.createElement('h3');
+      h.textContent = x.title;
+
+      var dt = document.createElement('p');
+      dt.style.cssText = 'color:#d4af37;font-size:12px';
+      if (x.createdAt) {
+        dt.textContent = x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+      }
+
+      var p = document.createElement('p');
+      p.style.whiteSpace = 'pre-wrap';
+      p.textContent = x.body;
+
+      card.appendChild(icon);
+      card.appendChild(h);
+      card.appendChild(dt);
+      card.appendChild(p);
+
+      if (isAdminUser()) {
+        var del = document.createElement('button');
+        del.className = 'del';
+        del.textContent = 'DELETE';
+        del.onclick = function(){
+          if (confirm('Delete this news?')) {
+            fs.deleteDoc(fs.doc(db, 'announcements', d.id)).then(loadNews);
+          }
+        };
+        card.appendChild(del);
+      }
+      list.appendChild(card);
+    });
+  }).catch(function(){
+    list.textContent = 'Could not load news. Please refresh.';
+  });
+}
+
+function postNews(){
+  var m = document.getElementById('adminMsg');
+  var t = document.getElementById('newsTitle').value.trim();
+  var b = document.getElementById('newsBody').value.trim();
+  if (!t || !b) { m.textContent = 'Write both title and text.'; return; }
+  m.textContent = 'Posting...';
+  fs.addDoc(fs.collection(db, 'announcements'), {
+    title: t,
+    body: b,
+    createdAt: fs.serverTimestamp()
+  }).then(function(){
+    document.getElementById('newsTitle').value = '';
+    document.getElementById('newsBody').value = '';
+    m.textContent = 'Posted!';
+    celebrate();
+    loadNews();
+  }).catch(function(){
+    m.textContent = 'Could not post. Are you logged in as Admin?';
+  });
+}
+
+function tick(){
+  if (!db || !fs) return;
+  var a = !!isAdminUser();
+  if (a !== wasAdmin) {
+    wasAdmin = a;
+    document.getElementById('adminBox').style.display = a ? 'block' : 'none';
+    loadNews();
+  }
+}
+setInterval(tick, 500);
+</script>
+</body>
+</html>
