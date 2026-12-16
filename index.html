@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<meta name="description" content="APEX MOBILE RP - Your City. Your Rules. Your Life.">
+<title>Home | APEX MOBILE RP</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.hero{position:relative;overflow:hidden;padding-bottom:120px}
+.hero::before{content:"";position:absolute;left:0;right:0;bottom:0;height:75%;background:radial-gradient(ellipse at 50% 100%,rgba(212,175,55,.28),transparent 70%);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .sky{position:absolute;left:0;bottom:0;width:100%;height:100px;z-index:0}
+
+.count{display:flex;justify-content:center;gap:8px;margin:18px auto 22px}
+.count div{background:#0c0c0e;border:1px solid #2a2412;border-radius:10px;padding:10px 0;min-width:62px}
+.count b{display:block;font-family:'JetBrains Mono',monospace;font-size:24px;color:#f0d36d}
+.count small{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:#b58a22}
+
+.btn.off{position:relative;overflow:hidden;display:inline-block;background:#17130a;color:#f0d36d;border:1px solid #d4af37;animation:glow 2.2s ease-in-out infinite}
+.btn.off::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:rgba(255,255,255,.35);transform:skewX(-20deg);animation:shine 3s ease-in-out infinite}
+@keyframes glow{
+  0%,100%{box-shadow:0 0 6px rgba(212,175,55,.35)}
+  50%{box-shadow:0 0 22px rgba(240,211,109,.85)}
+}
+@keyframes shine{
+  0%{left:-60%}
+  60%,100%{left:130%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <a class="logo" href="index.html" style="text-decoration:none">APEX MOBILE RP</a>
+    <button class="signin" id="signBtn" onclick="openModal()">Sign In</button>
+  </div>
+  <nav><a href="index.html" class="on">Home</a><a href="about.html">About Game</a><a href="rules.html">RP Rules</a><a href="organisations.html">Organisations</a><a href="join.html">How to Join</a><a href="announcements.html">Announcements</a></nav>
+</header>
+<main>
+
+<div class="hero">
+  <svg class="sky" viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g fill="#0a0a0c" stroke="#2a2412" stroke-width="1">
+      <rect x="0" y="50" width="40" height="50"/>
+      <rect x="35" y="30" width="30" height="70"/>
+      <rect x="70" y="60" width="25" height="40"/>
+      <rect x="100" y="15" width="40" height="85"/>
+      <rect x="145" y="45" width="30" height="55"/>
+      <rect x="180" y="5" width="45" height="95"/>
+      <rect x="230" y="40" width="30" height="60"/>
+      <rect x="265" y="22" width="40" height="78"/>
+      <rect x="310" y="52" width="30" height="48"/>
+      <rect x="345" y="32" width="55" height="68"/>
+    </g>
+    <g fill="#d4af37" opacity=".75">
+      <rect x="42" y="40" width="3" height="3"/>
+      <rect x="52" y="55" width="3" height="3"/>
+      <rect x="108" y="28" width="3" height="3"/>
+      <rect x="122" y="45" width="3" height="3"/>
+      <rect x="112" y="65" width="3" height="3"/>
+      <rect x="190" y="18" width="3" height="3"/>
+      <rect x="205" y="35" width="3" height="3"/>
+      <rect x="195" y="58" width="3" height="3"/>
+      <rect x="210" y="75" width="3" height="3"/>
+      <rect x="272" y="34" width="3" height="3"/>
+      <rect x="288" y="52" width="3" height="3"/>
+      <rect x="355" y="45" width="3" height="3"/>
+      <rect x="375" y="62" width="3" height="3"/>
+      <rect x="153" y="60" width="3" height="3"/>
+    </g>
+  </svg>
+  <p class="tag">GAME UNDER DEVELOPMENT</p>
+  <h1>APEX<br>MOBILE RP</h1>
+  <p class="slogan">YOUR CITY. YOUR RULES. YOUR LIFE.</p>
+
+  <div class="count" id="count">
+    <div><b id="cd">00</b><small>DAYS</small></div>
+    <div><b id="ch">00</b><small>HOURS</small></div>
+    <div><b id="cm">00</b><small>MINS</small></div>
+    <div><b id="cs">00</b><small>SECS</small></div>
+  </div>
+
+  <a class="btn gold" href="https://discord.gg/eYpE6sG2Z" target="_blank" rel="noopener noreferrer">JOIN COMMUNITY</a>
+  <a class="btn outline" href="about.html">EXPLORE CITY</a>
+  <span class="btn off">DOWNLOAD &middot; COMING SOON</span>
+</div>
+<section>
+  <h2>WELCOME TO THE CITY</h2>
+  <p class="desc">Build a character, choose a career and write your own story. Start exploring below.</p>
+  <div class="grid">
+    <a class="card" href="about.html"><div class="icon">&#127751;</div><h3>ABOUT GAME</h3><p>What APEX MOBILE RP is all about.</p><span class="more">OPEN &rarr;</span></a>
+    <a class="card" href="rules.html"><div class="icon">&#128220;</div><h3>RP RULES</h3><p>Play fair and stay in character.</p><span class="more">OPEN &rarr;</span></a>
+    <a class="card" href="organisations.html"><div class="icon">&#128737;&#65039;</div><h3>ORGANISATIONS</h3><p>Police, government, medical and more.</p><span class="more">OPEN &rarr;</span></a>
+    <a class="card" href="join.html"><div class="icon">&#128640;</div><h3>HOW TO JOIN</h3><p>Four simple steps to start.</p><span class="more">OPEN &rarr;</span></a>
+  </div>
+</section>
+</main>
+<footer>
+  &copy; 2026 APEX MOBILE RP. ALL RIGHTS RESERVED.
+  <span>YOUR CITY. YOUR RULES. YOUR LIFE.</span>
+</footer>
+<script src="script.js"></script>
+<script>
+var launch = new Date("2027-05-13T00:00:00+05:45").getTime();
+
+function pad(n){ return n < 10 ? "0" + n : n; }
+
+function tick(){
+  var left = launch - Date.now();
+  if(left <= 0){
+    document.getElementById("count").innerHTML = '<b style="color:#f0d36d">WE ARE LIVE!</b>';
+    return;
+  }
+  document.getElementById("cd").textContent = pad(Math.floor(left / 86400000));
+  document.getElementById("ch").textContent = pad(Math.floor(left % 86400000 / 3600000));
+  document.getElementById("cm").textContent = pad(Math.floor(left % 3600000 / 60000));
+  document.getElementById("cs").textContent = pad(Math.floor(left % 60000 / 1000));
+}
+
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
