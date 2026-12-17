@@ -15,7 +15,7 @@ cardStyle.textContent =
   '#pcard.open{display:flex}' +
   '#pcard .idc{position:relative;overflow:hidden;width:100%;max-width:340px;border-radius:18px;padding:20px;background:linear-gradient(135deg,#1a1405,#0c0c0e 55%,#241b06);border:2px solid #d4af37;box-shadow:0 0 30px rgba(212,175,55,.45);animation:flipIn .7s ease-out}' +
   '@keyframes flipIn{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}' +
-  '#pcard .idc::after{content:"";position:absolute;top:0;left:-70%;width:40%;height:100%;background:rgba(255,255,255,.14);transform:skewX(-20deg);animation:idShine 3.2s ease-in-out infinite}' +
+  '#pcard .idc::after{content:"";position:absolute;top:0;left:-70%;width:40%;height:100%;background:rgba(255,255,255,.14);transform:skewX(-20deg);animation:idShine 3.2s ease-in-out infinite;pointer-events:none}' +
   '@keyframes idShine{0%{left:-70%}60%,100%{left:140%}}' +
   '#pcard .idh{font-family:Cinzel,serif;color:#f0d36d;font-size:13px;letter-spacing:3px;text-transform:uppercase;text-align:center;margin-bottom:4px}' +
   '#pcard .ids{font-family:"JetBrains Mono",monospace;color:#b58a22;font-size:10px;letter-spacing:2px;text-align:center;margin-bottom:16px}' +
@@ -24,7 +24,10 @@ cardStyle.textContent =
   '#pcard .nm{font-family:Cinzel,serif;color:#f0d36d;font-size:20px;word-break:break-word}' +
   '#pcard .rw{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #2a2412;padding:9px 0;font-size:13px;color:#cfccbf}' +
   '#pcard .rw b{font-family:"JetBrains Mono",monospace;color:#f0d36d;font-weight:500;font-size:12px}' +
-  '#pcard .btn{display:block;width:100%;margin-top:10px;text-align:center}';
+  '#pcard .btn{display:block;width:100%;margin-top:10px;text-align:center}' +
+  '#pcard input{display:none;width:100%;box-sizing:border-box;margin-top:10px;padding:11px;background:#050505;border:1px solid #b58a22;border-radius:10px;color:#f0d36d;font-size:14px}' +
+  '#pcard input:focus{outline:none;border-color:#f0d36d;box-shadow:0 0 12px rgba(212,175,55,.5)}' +
+  '#pcard .pcm{font-size:12px;color:#f0d36d;text-align:center;margin-top:8px;min-height:14px}';
 document.head.appendChild(cardStyle);
 
 // Sign In button and popup design (gold glow, shine, pop-in).
@@ -142,6 +145,17 @@ function savePlayer(u, name){
   }).catch(function(){});
 }
 
+// Change the username in the public players list (used by the Change Username button).
+function savePlayerName(u, name){
+  var ref = fs.doc(db, 'players', u.uid);
+  return fs.getDoc(ref).then(function(s){
+    if (s.exists()) {
+      return fs.updateDoc(ref, { username: name });
+    }
+    return fs.setDoc(ref, { username: name, createdAt: fs.serverTimestamp() });
+  });
+}
+
 // Celebration: a small "ding" sound made by code (no sound file needed).
 function playDing(){
   try {
@@ -220,16 +234,27 @@ pcard.innerHTML =
   '<div class="rw"><span>ID NUMBER</span><b id="pcId"></b></div>' +
   '<div class="rw"><span>JOINED</span><b id="pcDate"></b></div>' +
   '<div class="rw"><span>ROLE</span><b id="pcRole">CITIZEN</b></div>' +
+  '<input id="pcNewName" placeholder="New username (3-20 letters)" autocomplete="off" maxlength="20">' +
+  '<div class="pcm" id="pcMsg"></div>' +
+  '<button class="btn outline" id="pcChange">CHANGE USERNAME</button>' +
   '<button class="btn gold" id="pcLogout">LOG OUT</button>' +
   '<button class="btn outline" id="pcClose">CLOSE</button>' +
   '</div>';
 document.body.appendChild(pcard);
+
+// Put the change-username part back to its normal (closed) state.
+function resetNameEdit(){
+  document.getElementById('pcNewName').style.display = 'none';
+  document.getElementById('pcChange').textContent = 'CHANGE USERNAME';
+  document.getElementById('pcMsg').textContent = '';
+}
 
 function openProfile(){
   var u = currentUser;
   if (!u) return;
   var name = u.displayName || u.email.split('@')[0];
   var made = u.metadata && u.metadata.creationTime ? new Date(u.metadata.creationTime).toLocaleDateString() : '-';
+  resetNameEdit();
   document.getElementById('pcAvatar').textContent = name.charAt(0).toUpperCase();
   document.getElementById('pcName').textContent = name;
   document.getElementById('pcId').textContent = 'APX-' + u.uid.slice(0, 8).toUpperCase();
@@ -237,7 +262,40 @@ function openProfile(){
   document.getElementById('pcRole').textContent = (myRole || 'Citizen').toUpperCase();
   pcard.classList.add('open');
 }
-function closeProfile(){ pcard.classList.remove('open'); }
+function closeProfile(){ pcard.classList.remove('open'); resetNameEdit(); }
+
+// Change username: first tap opens the box, second tap saves.
+function changeName(){
+  var inp = document.getElementById('pcNewName');
+  var m = document.getElementById('pcMsg');
+  var b = document.getElementById('pcChange');
+  if (!currentUser || !db) { m.textContent = 'Please wait a moment and try again.'; return; }
+  if (inp.style.display !== 'block') {
+    inp.value = currentUser.displayName || currentUser.email.split('@')[0];
+    inp.style.display = 'block';
+    b.textContent = 'SAVE NAME';
+    m.textContent = '';
+    inp.focus();
+    return;
+  }
+  var n = inp.value.trim();
+  if (n.length < 3) { m.textContent = 'Username must be at least 3 letters.'; return; }
+  if (n.length > 20) { m.textContent = 'Username can be at most 20 letters.'; return; }
+  m.textContent = 'Please wait...';
+  savePlayerName(currentUser, n).then(function(){
+    return fb.updateProfile(currentUser, { displayName: n });
+  }).then(function(){
+    document.getElementById('pcName').textContent = n;
+    document.getElementById('pcAvatar').textContent = n.charAt(0).toUpperCase();
+    showUser();
+    loadRole();
+    inp.style.display = 'none';
+    b.textContent = 'CHANGE USERNAME';
+    m.textContent = 'Username changed!';
+  }).catch(function(){
+    m.textContent = 'Could not change the name. Please try again.';
+  });
+}
 
 function showUser(){
   var b = document.getElementById('signBtn');
@@ -350,6 +408,7 @@ document.getElementById('forgot').onclick = function(e){ e.preventDefault(); for
 document.getElementById('close').onclick = closeModal;
 box.onclick = function(e){ if (e.target === box) closeModal(); };
 document.getElementById('pcClose').onclick = closeProfile;
+document.getElementById('pcChange').onclick = changeName;
 document.getElementById('pcLogout').onclick = function(){ closeProfile(); fb.signOut(auth); };
 pcard.onclick = function(e){ if (e.target === pcard) closeProfile(); };
 showUser();
