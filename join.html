@@ -7,6 +7,25 @@
 <meta name="description" content="APEX MOBILE RP - Your City. Your Rules. Your Life.">
 <title>How to Join | APEX MOBILE RP</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.intro{position:relative;max-width:700px;margin:0 auto 26px;padding:22px 22px 20px;background:#0c0c0e;text-align:left}
+.intro::before,.intro::after{content:"";position:absolute;width:26px;height:26px;border:2px solid #d4af37}
+.intro::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.intro::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.intro .lab{display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;color:#b58a22;margin-bottom:10px}
+.intro p{margin:0;color:#cfccbf;font-size:15px;line-height:1.7}
+.intro .hl{color:#f0d36d;font-weight:600}
+.steps{position:relative;max-width:700px;margin:0 auto;text-align:left}
+.steps::before{content:"";position:absolute;left:21px;top:30px;bottom:30px;width:2px;background:#2a2412}
+.st{position:relative;padding-left:64px;margin-bottom:16px}
+.st .n{position:absolute;left:0;top:12px;width:44px;height:44px;border-radius:50%;background:#050505;border:2px solid #d4af37;color:#f0d36d;font-family:'JetBrains Mono',monospace;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(212,175,55,.4);z-index:1}
+.st .bx{position:relative;overflow:hidden;background:#0c0c0e;border:1px solid #2a2412;border-left:4px solid #d4af37;border-radius:0 12px 12px 0;padding:16px 16px 14px 18px}
+.st .bx::before{content:attr(data-n);position:absolute;right:10px;top:-8px;font-family:Cinzel,serif;font-size:72px;font-weight:700;line-height:1;color:rgba(212,175,55,.08);pointer-events:none}
+.st h3{position:relative;font-family:Cinzel,serif;color:#f0d36d;font-size:16px;letter-spacing:1px;margin:0 0 6px;text-transform:uppercase}
+.st p{position:relative;color:#cfccbf;font-size:14px;line-height:1.7;margin:0}
+.st:last-child .n{background:#d4af37;color:#050505;font-weight:700;animation:stPulse 2.4s ease-out infinite}
+@keyframes stPulse{0%{box-shadow:0 0 0 0 rgba(212,175,55,.55)}70%,100%{box-shadow:0 0 0 14px rgba(212,175,55,0)}}
+</style>
 </head>
 <body>
 <header>
@@ -20,12 +39,12 @@
 
 <div class="pagehead"><h1>HOW TO JOIN</h1></div>
 <section>
-  <p class="desc">Four simple steps to become part of the city.</p>
-  <div class="grid">
-    <div class="card"><div class="num">01</div><h3>SIGN IN</h3><p>Create your account on this site.</p></div>
-    <div class="card"><div class="num">02</div><h3>JOIN DISCORD</h3><p>Meet the community.</p></div>
-    <div class="card"><div class="num">03</div><h3>READ THE RULES</h3><p>Know how to play fair.</p></div>
-    <div class="card"><div class="num">04</div><h3>WAIT FOR LAUNCH</h3><p>Follow official updates.</p></div>
+  <div class="intro"><span class="lab">YOUR FIRST STEPS</span><p><span class="hl">Four simple steps</span> to become part of the city.</p></div>
+  <div class="steps">
+    <div class="st"><div class="n">01</div><div class="bx" data-n="01"><h3>SIGN IN</h3><p>Create your account on this site.</p></div></div>
+    <div class="st"><div class="n">02</div><div class="bx" data-n="02"><h3>JOIN DISCORD</h3><p>Meet the community.</p></div></div>
+    <div class="st"><div class="n">03</div><div class="bx" data-n="03"><h3>READ THE RULES</h3><p>Know how to play fair.</p></div></div>
+    <div class="st"><div class="n">04</div><div class="bx" data-n="04"><h3>WAIT FOR LAUNCH</h3><p>Follow official updates.</p></div></div>
   </div>
   <p style="margin-top:26px"><a class="btn gold" href="https://discord.gg/eYpE6sG2Z" target="_blank" rel="noopener noreferrer">JOIN OUR DISCORD</a></p>
 </section>
