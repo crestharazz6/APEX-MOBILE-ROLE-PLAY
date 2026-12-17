@@ -215,3 +215,210 @@ function celebrate(list){
     })();
   }
 }
+// Sign In popup. It is created by JavaScript so every page shares it.
+var box = document.createElement('div');
+box.id = 'modal';
+box.innerHTML =
+  '<div class="box">' +
+  '<div class="tabs"><button id="tabLogin" class="on">Login</button><button id="tabReg">Register</button></div>' +
+  '<div id="msg"></div>' +
+  '<input id="user" placeholder="Username" autocomplete="off" style="display:none">' +
+  '<input id="email" type="email" placeholder="Email" autocomplete="off">' +
+  '<input id="pass" type="password" placeholder="Password">' +
+  '<a id="forgot" href="#" style="display:block;text-align:right;color:#f0d36d;font-size:13px;margin:0 0 12px">Forgot password?</a>' +
+  '<button class="btn gold" id="go">LOGIN</button>' +
+  '<button class="btn outline" id="google">CONTINUE WITH GOOGLE</button>' +
+  '<button class="btn outline" id="close">CLOSE</button>' +
+  '<p class="note">Your password is handled securely by Google Firebase. This site never sees it.</p>' +
+  '</div>';
+document.body.appendChild(box);
+
+// Profile card popup (Citizen ID). Opens when a logged-in player taps their name.
+var pcard = document.createElement('div');
+pcard.id = 'pcard';
+pcard.innerHTML =
+  '<div class="idc">' +
+  '<div class="idh">APEX MOBILE RP</div>' +
+  '<div class="ids">CITIZEN IDENTITY CARD</div>' +
+  '<div class="idr"><div class="ava" id="pcAvatar">A</div><div class="nm" id="pcName"></div></div>' +
+  '<div class="rw"><span>ID NUMBER</span><b id="pcId"></b></div>' +
+  '<div class="rw"><span>JOINED</span><b id="pcDate"></b></div>' +
+  '<div class="rw"><span>ROLE</span><b id="pcRole">CITIZEN</b></div>' +
+  '<input id="pcNewName" placeholder="New username (3-20 letters)" autocomplete="off" maxlength="20">' +
+  '<div class="pcm" id="pcMsg"></div>' +
+  '<button class="btn outline" id="pcChange">CHANGE USERNAME</button>' +
+  '<button class="btn gold" id="pcLogout">LOG OUT</button>' +
+  '<button class="btn outline" id="pcClose">CLOSE</button>' +
+  '</div>';
+document.body.appendChild(pcard);
+
+// Put the change-username part back to its normal (closed) state.
+function resetNameEdit(){
+  document.getElementById('pcNewName').style.display = 'none';
+  document.getElementById('pcChange').textContent = 'CHANGE USERNAME';
+  document.getElementById('pcMsg').textContent = '';
+}
+
+function openProfile(){
+  var u = currentUser;
+  if (!u) return;
+  var name = u.displayName || u.email.split('@')[0];
+  var made = u.metadata && u.metadata.creationTime ? new Date(u.metadata.creationTime).toLocaleDateString() : '-';
+  resetNameEdit();
+  document.getElementById('pcAvatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('pcName').textContent = name;
+  document.getElementById('pcId').textContent = 'APX-' + u.uid.slice(0, 8).toUpperCase();
+  document.getElementById('pcDate').textContent = made;
+  document.getElementById('pcRole').textContent = (myRole || 'Citizen').toUpperCase();
+  pcard.classList.add('open');
+}
+function closeProfile(){ pcard.classList.remove('open'); resetNameEdit(); }
+
+// Change username: first tap opens the box, second tap saves.
+function changeName(){
+  var inp = document.getElementById('pcNewName');
+  var m = document.getElementById('pcMsg');
+  var b = document.getElementById('pcChange');
+  if (!currentUser || !db) { m.textContent = 'Please wait a moment and try again.'; return; }
+  if (inp.style.display !== 'block') {
+    inp.value = currentUser.displayName || currentUser.email.split('@')[0];
+    inp.style.display = 'block';
+    b.textContent = 'SAVE NAME';
+    m.textContent = '';
+    inp.focus();
+    return;
+  }
+  var n = inp.value.trim();
+  if (n.length < 3) { m.textContent = 'Username must be at least 3 letters.'; return; }
+  if (n.length > 20) { m.textContent = 'Username can be at most 20 letters.'; return; }
+  m.textContent = 'Please wait...';
+  savePlayerName(currentUser, n).then(function(){
+    return fb.updateProfile(currentUser, { displayName: n });
+  }).then(function(){
+    document.getElementById('pcName').textContent = n;
+    document.getElementById('pcAvatar').textContent = n.charAt(0).toUpperCase();
+    showUser();
+    loadRole();
+    inp.style.display = 'none';
+    b.textContent = 'CHANGE USERNAME';
+    m.textContent = 'Username changed!';
+  }).catch(function(){
+    m.textContent = 'Could not change the name. Please try again.';
+  });
+}
+
+function showUser(){
+  var b = document.getElementById('signBtn');
+  if (currentUser) {
+    var n = currentUser.displayName || currentUser.email.split('@')[0];
+    b.textContent = n + ' ▾';
+  } else {
+    b.textContent = 'Sign In';
+  }
+}
+function openModal(){
+  if (currentUser) {
+    openProfile();
+    return;
+  }
+  document.getElementById('msg').textContent = '';
+  box.classList.add('open');
+}
+function closeModal(){ box.classList.remove('open'); }
+function setTab(t){
+  mode = t;
+  document.getElementById('tabLogin').className = t === 'login' ? 'on' : '';
+  document.getElementById('tabReg').className = t === 'reg' ? 'on' : '';
+  document.getElementById('user').style.display = t === 'reg' ? 'block' : 'none';
+  document.getElementById('forgot').style.display = t === 'login' ? 'block' : 'none';
+  document.getElementById('go').textContent = t === 'login' ? 'LOGIN' : 'CREATE ACCOUNT';
+  document.getElementById('msg').textContent = '';
+}
+function niceError(code){
+  if (code === 'auth/email-already-in-use') return 'This email is already registered. Try Login.';
+  if (code === 'auth/invalid-email') return 'This email is not valid.';
+  if (code === 'auth/weak-password') return 'Password is too weak. Use at least 6 characters.';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'Wrong email or password.';
+  if (code === 'auth/too-many-requests') return 'Too many tries. Please wait and try again.';
+  if (code === 'auth/network-request-failed') return 'No internet. Please check your connection.';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google sign in was closed. Try again.';
+  if (code === 'auth/popup-blocked') return 'Popup was blocked. Allow popups for this site and try again.';
+  if (code === 'auth/unauthorized-domain') return 'This website is not allowed in Firebase yet.';
+  if (code === 'auth/operation-not-allowed') return 'Google login is not turned on in Firebase.';
+  return 'Something went wrong. Please try again.';
+}
+function forgotPassword(){
+  var m = document.getElementById('msg');
+  var email = document.getElementById('email').value.trim();
+  if (!auth) { m.textContent = 'Please wait a moment and try again.'; return; }
+  if (email.indexOf('@') === -1) { m.textContent = 'Type your email above first, then tap Forgot password.'; return; }
+  m.textContent = 'Please wait...';
+  fb.sendPasswordResetEmail(auth, email).then(function(){
+    m.textContent = 'Reset link sent. Check your email (also check Spam).';
+  }).catch(function(e){
+    m.textContent = niceError(e.code);
+  });
+}
+function submitForm(){
+  var m = document.getElementById('msg');
+  var name = document.getElementById('user').value.trim();
+  var email = document.getElementById('email').value.trim();
+  var p = document.getElementById('pass').value;
+  if (!auth) { m.textContent = 'Please wait a moment and try again.'; return; }
+  if (mode === 'reg' && name.length < 3) { m.textContent = 'Username must be at least 3 letters.'; return; }
+  if (mode === 'reg' && name.length > 20) { m.textContent = 'Username can be at most 20 letters.'; return; }
+  if (email.indexOf('@') === -1) { m.textContent = 'Please enter a valid email.'; return; }
+  if (p.length < 6) { m.textContent = 'Password must be at least 6 characters.'; return; }
+  m.textContent = 'Please wait...';
+  var job;
+  if (mode === 'reg') {
+    job = fb.createUserWithEmailAndPassword(auth, email, p).then(function(c){
+      return fb.updateProfile(c.user, { displayName: name }).then(function(){
+        return savePlayer(c.user, name);
+      });
+    });
+  } else {
+    job = fb.signInWithEmailAndPassword(auth, email, p).then(function(c){
+      var n = (c.user.displayName || c.user.email.split('@')[0]).slice(0, 20);
+      return n.length >= 3 ? savePlayer(c.user, n) : null;
+    });
+  }
+  job.then(function(){
+    currentUser = auth.currentUser;
+    document.getElementById('pass').value = '';
+    closeModal();
+    showUser();
+    loadRole();
+  }).catch(function(e){
+    m.textContent = niceError(e.code);
+  });
+}
+function googleLogin(){
+  var m = document.getElementById('msg');
+  if (!auth) { m.textContent = 'Please wait a moment and try again.'; return; }
+  m.textContent = 'Please wait...';
+  var provider = new fb.GoogleAuthProvider();
+  fb.signInWithPopup(auth, provider).then(function(c){
+    var n = (c.user.displayName || c.user.email.split('@')[0]).slice(0, 20);
+    return n.length >= 3 ? savePlayer(c.user, n) : null;
+  }).then(function(){
+    currentUser = auth.currentUser;
+    closeModal();
+    showUser();
+    loadRole();
+  }).catch(function(e){
+    m.textContent = niceError(e.code);
+  });
+}
+document.getElementById('tabLogin').onclick = function(){ setTab('login'); };
+document.getElementById('tabReg').onclick = function(){ setTab('reg'); };
+document.getElementById('go').onclick = submitForm;
+document.getElementById('google').onclick = googleLogin;
+document.getElementById('forgot').onclick = function(e){ e.preventDefault(); forgotPassword(); };
+document.getElementById('close').onclick = closeModal;
+box.onclick = function(e){ if (e.target === box) closeModal(); };
+document.getElementById('pcClose').onclick = closeProfile;
+document.getElementById('pcChange').onclick = changeName;
+document.getElementById('pcLogout').onclick = function(){ closeProfile(); fb.signOut(auth); };
+pcard.onclick = function(e){ if (e.target === pcard) closeProfile(); };
+showUser();
