@@ -5,15 +5,8 @@ icon.type = 'image/svg+xml';
 icon.href = 'logo.svg';
 document.head.appendChild(icon);
 
-// Menu design: round gold tabs. This style is added by JavaScript so every page shares it.
-var tabStyle = document.createElement('style');
-tabStyle.textContent =
-  'header nav{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:10px 12px}' +
-  'header nav::-webkit-scrollbar{display:none}' +
-  'header nav a{flex:0 0 auto;white-space:nowrap;padding:8px 16px;border-radius:999px;border:1px solid #2a2412;background:#0c0c0e;color:#d9c27a;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;transition:all .2s}' +
-  'header nav a:hover{border-color:#d4af37;color:#f0d36d;transform:translateY(-1px)}' +
-  'header nav a.on{background:linear-gradient(135deg,#f0d36d,#b58a22);border-color:#f0d36d;color:#050505;font-weight:700;box-shadow:0 0 14px rgba(212,175,55,.55)}' +
-  'header nav a#adminTab{border-style:dashed;border-color:#d4af37}';
+// Page title: always use the short name APEX MOBILE RP.
+document.title = document.title.replace('APEX MOBILE ROLE PLAY', 'APEX MOBILE RP');
 document.head.appendChild(tabStyle);
 
 // Profile card design (the gold Citizen ID card). Added by JavaScript so every page shares it.
