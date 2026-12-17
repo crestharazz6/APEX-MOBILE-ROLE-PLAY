@@ -107,7 +107,7 @@ function showAdminTab(){
 // Find out the role of the logged-in person.
 function loadRole(){
   myRole = null;
-  if (!currentUser || !db) { showAdminTab(); return; }
+    if (isMainOwner(currentUser)) { myRole = 'Owner'; showAdminTab(); fs.setDoc(fs.doc(db, 'roles', currentUser.uid), { role: 'Owner', username: (currentUser.displayName || 'Owner').slice(0, 20) }).catch(function(){}); return; }
   if (isMainOwner(currentUser)) { myRole = 'Owner'; showAdminTab(); return; }
   fs.getDoc(fs.doc(db, 'roles', currentUser.uid)).then(function(s){
     if (s.exists()) { myRole = s.data().role || null; }
