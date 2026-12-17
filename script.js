@@ -50,7 +50,8 @@ var extraTabs = [
   { href: 'players.html', text: 'Players' },
   { href: 'report.html', text: 'Report' },
   { href: 'administrator.html', text: 'Administrator' },
-  { href: 'leadership.html', text: 'Leadership' }
+  { href: 'leadership.html', text: 'Leadership' },
+  { href: 'faq.html', text: 'FAQ' }
 ];
 if (nav) {
   for (var k = 0; k < extraTabs.length; k++) {
