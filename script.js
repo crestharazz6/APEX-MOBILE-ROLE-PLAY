@@ -6,7 +6,7 @@ icon.href = 'logo.svg';
 document.head.appendChild(icon);
 
 // Page title: always use the short name APEX MOBILE RP.
-document.title = document.title.replace('APEX MOBILE ROLE PLAY', 'APEX MOBILE RP');
+document.title = 'APEX MOBILE RP';
 
 // Profile card design (the gold Citizen ID card). Added by JavaScript so every page shares it.
 var cardStyle = document.createElement('style');
