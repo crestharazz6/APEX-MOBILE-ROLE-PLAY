@@ -11,6 +11,8 @@
 .tools{max-width:700px;margin:0 auto 18px;text-align:left}
 .tools input{width:100%;padding:13px 14px;background:#0c0c0e;color:#fff;border:1px solid var(--line);border-radius:12px;font-size:14px;font-family:Inter,sans-serif}
 .joined{display:block;color:#cfccbf;font-size:12px;margin-top:6px}
+.role{display:inline-block;margin-top:8px;padding:3px 12px;border:1px solid #d4af37;border-radius:999px;color:#f0d36d;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.role.owner{background:#d4af37;color:#050505;font-weight:700}
 .hide{display:none}
 #status{text-align:center;color:#cfccbf;font-size:14px}
 </style>
@@ -40,20 +42,26 @@
 <script src="script.js"></script>
 <script>
 var list = document.getElementById('list');
-var status = document.getElementById('status');
+var statusEl = document.getElementById('status');
 var tries = 0;
 
 function loadPlayers(){
   if (!db) {
     tries++;
-    if (tries > 40) { status.textContent = 'Could not load players. Please refresh the page.'; return; }
+    if (tries > 40) { statusEl.textContent = 'Could not load players. Please refresh the page.'; return; }
     setTimeout(loadPlayers, 300);
     return;
   }
   var q = fs.query(fs.collection(db, 'players'), fs.orderBy('createdAt', 'desc'), fs.limit(200));
-  fs.getDocs(q).then(function(snap){
-    if (snap.empty) { status.textContent = 'No players yet.'; return; }
-    status.textContent = snap.size + ' player(s) registered.';
+  Promise.all([
+    fs.getDocs(q),
+    fs.getDocs(fs.collection(db, 'roles')).catch(function(){ return null; })
+  ]).then(function(r){
+    var snap = r[0];
+    var roles = {};
+    if (r[1]) { r[1].forEach(function(d){ roles[d.id] = d.data().role; }); }
+    if (snap.empty) { statusEl.textContent = 'No players yet.'; return; }
+    statusEl.textContent = snap.size + ' player(s) registered.';
     snap.forEach(function(d){
       var p = d.data();
       var c = document.createElement('div');
@@ -62,10 +70,17 @@ function loadPlayers(){
       c.querySelector('h3').textContent = p.username;
       var when = p.createdAt && p.createdAt.toDate ? p.createdAt.toDate().toLocaleDateString() : '';
       c.querySelector('.joined').textContent = when ? 'Joined: ' + when : '';
+      var role = roles[d.id];
+      if (role) {
+        var tag = document.createElement('div');
+        tag.className = 'role' + (role === 'Owner' ? ' owner' : '');
+        tag.textContent = role;
+        c.appendChild(tag);
+      }
       list.appendChild(c);
     });
   }).catch(function(){
-    status.textContent = 'Could not load players. Please try again later.';
+    statusEl.textContent = 'Could not load players. Please try again later.';
   });
 }
 loadPlayers();
@@ -79,7 +94,7 @@ document.getElementById('q').addEventListener('input', function(){
     cards[i].classList.toggle('hide', !ok);
     if (ok) shown++;
   }
-  if (cards.length > 0) status.textContent = shown > 0 ? shown + ' player(s) found.' : 'No player found.';
+  if (cards.length > 0) statusEl.textContent = shown > 0 ? shown + ' player(s) found.' : 'No player found.';
 });
 </script>
 </body>
