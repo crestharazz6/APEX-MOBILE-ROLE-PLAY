@@ -58,12 +58,12 @@ function showAdminTab(){
 
 // Firebase settings. These are public and safe to show.
 var firebaseConfig = {
-  apiKey: "AIzaSyBp5qFdWkb9dRBRnyeBXqX8CMVTObRjp6Y",
-  authDomain: "elite-mobile-rp.firebaseapp.com",
+  apiKey: "AIzaSyB3gU66QJpvgagwK_cI6_fMeUHMWEiECRc",
+  authDomain: "apex-mobile-rp.firebaseapp.com",
   projectId: "apex-mobile-rp",
   storageBucket: "apex-mobile-rp.firebasestorage.app",
-  messagingSenderId: "777062955053",
-  appId: "1:777062955053:web:d0778442d82f97c99d20a4"
+  messagingSenderId: "308073559091",
+  appId: "1:308073559091:web:5231aa168fb8f75bdfdf46"
 };
 
 var auth = null;
