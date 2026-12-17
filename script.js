@@ -92,7 +92,7 @@ function isMainOwner(u){
 // Admin tab: only Owner and Admin roles see it in the menu.
 function showAdminTab(){
   var old = document.getElementById('adminTab');
-  var isAdm = currentUser && (myRole === 'Owner' || myRole === 'Admin');
+    var isAdm = currentUser && (myRole === 'Owner' || myRole === 'Admin' || myRole === 'Moderator' || myRole === 'Helper');
   if (isAdm && !old && nav) {
     var a = document.createElement('a');
     a.id = 'adminTab';
