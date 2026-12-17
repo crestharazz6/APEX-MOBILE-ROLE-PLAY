@@ -27,6 +27,22 @@ cardStyle.textContent =
   '#pcard .btn{display:block;width:100%;margin-top:10px;text-align:center}';
 document.head.appendChild(cardStyle);
 
+// Sign In button and popup design (gold glow, shine, pop-in).
+var signStyle = document.createElement('style');
+signStyle.textContent =
+  '#signBtn{position:relative;overflow:hidden;border:1px solid #f0d36d!important;background:linear-gradient(135deg,#f0d36d,#d4af37 55%,#b58a22)!important;color:#050505!important;font-weight:700;letter-spacing:1px;border-radius:999px!important;animation:signPulse 2.4s ease-out infinite;transition:transform .12s}' +
+  '#signBtn:active{transform:scale(.92)}' +
+  '#signBtn::after{content:"";position:absolute;top:0;left:-80%;width:45%;height:100%;background:rgba(255,255,255,.55);transform:skewX(-20deg);animation:signShine 3s ease-in-out infinite}' +
+  '@keyframes signPulse{0%{box-shadow:0 0 0 0 rgba(212,175,55,.55)}70%,100%{box-shadow:0 0 0 14px rgba(212,175,55,0)}}' +
+  '@keyframes signShine{0%{left:-80%}55%,100%{left:140%}}' +
+  '#modal .box{border:2px solid #d4af37!important;border-radius:18px!important;box-shadow:0 0 30px rgba(212,175,55,.4);animation:signPop .45s cubic-bezier(.2,1.4,.4,1)}' +
+  '@keyframes signPop{from{transform:scale(.7) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}' +
+  '#modal input:focus{outline:none;border-color:#f0d36d!important;box-shadow:0 0 12px rgba(212,175,55,.5)}' +
+  '#modal .tabs button{transition:all .2s}' +
+  '#modal .tabs button.on{box-shadow:0 0 12px rgba(212,175,55,.5)}' +
+  '#modal .btn.gold:active{transform:scale(.96)}';
+document.head.appendChild(signStyle);
+
 // Menu: add the extra tabs to every page that does not have them yet.
 var nav = document.querySelector('nav');
 var extraTabs = [
