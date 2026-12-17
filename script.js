@@ -16,6 +16,25 @@ tabStyle.textContent =
   'header nav a#adminTab{border-style:dashed;border-color:#d4af37}';
 document.head.appendChild(tabStyle);
 
+// Profile card design (the gold Citizen ID card). Added by JavaScript so every page shares it.
+var cardStyle = document.createElement('style');
+cardStyle.textContent =
+  '#pcard{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:9998;padding:16px;perspective:900px}' +
+  '#pcard.open{display:flex}' +
+  '#pcard .idc{position:relative;overflow:hidden;width:100%;max-width:340px;border-radius:18px;padding:20px;background:linear-gradient(135deg,#1a1405,#0c0c0e 55%,#241b06);border:2px solid #d4af37;box-shadow:0 0 30px rgba(212,175,55,.45);animation:flipIn .7s ease-out}' +
+  '@keyframes flipIn{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}' +
+  '#pcard .idc::after{content:"";position:absolute;top:0;left:-70%;width:40%;height:100%;background:rgba(255,255,255,.14);transform:skewX(-20deg);animation:idShine 3.2s ease-in-out infinite}' +
+  '@keyframes idShine{0%{left:-70%}60%,100%{left:140%}}' +
+  '#pcard .idh{font-family:Cinzel,serif;color:#f0d36d;font-size:13px;letter-spacing:3px;text-transform:uppercase;text-align:center;margin-bottom:4px}' +
+  '#pcard .ids{font-family:"JetBrains Mono",monospace;color:#b58a22;font-size:10px;letter-spacing:2px;text-align:center;margin-bottom:16px}' +
+  '#pcard .idr{display:flex;gap:14px;align-items:center;margin-bottom:14px}' +
+  '#pcard .ava{flex:0 0 auto;width:64px;height:64px;border-radius:50%;background:#d4af37;color:#050505;font-family:Cinzel,serif;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(212,175,55,.6)}' +
+  '#pcard .nm{font-family:Cinzel,serif;color:#f0d36d;font-size:20px;word-break:break-word}' +
+  '#pcard .rw{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #2a2412;padding:9px 0;font-size:13px;color:#cfccbf}' +
+  '#pcard .rw b{font-family:"JetBrains Mono",monospace;color:#f0d36d;font-weight:500;font-size:12px}' +
+  '#pcard .btn{display:block;width:100%;margin-top:10px;text-align:center}';
+document.head.appendChild(cardStyle);
+
 // Menu: add the extra tabs to every page that does not have them yet.
 var nav = document.querySelector('nav');
 var extraTabs = [
@@ -56,7 +75,7 @@ function showAdminTab(){
   if (!isAdm && old) { old.remove(); }
 }
 
-// Firebase settings. These are public and safe to show.
+// Firebase settings (APEX project). These are public and safe to show.
 var firebaseConfig = {
   apiKey: "AIzaSyB3gU66QJpvgagwK_cI6_fMeUHMWEiECRc",
   authDomain: "apex-mobile-rp.firebaseapp.com",
@@ -165,6 +184,35 @@ box.innerHTML =
   '</div>';
 document.body.appendChild(box);
 
+// Profile card popup (Citizen ID). Opens when a logged-in player taps their name.
+var pcard = document.createElement('div');
+pcard.id = 'pcard';
+pcard.innerHTML =
+  '<div class="idc">' +
+  '<div class="idh">APEX MOBILE RP</div>' +
+  '<div class="ids">CITIZEN IDENTITY CARD</div>' +
+  '<div class="idr"><div class="ava" id="pcAvatar">A</div><div class="nm" id="pcName"></div></div>' +
+  '<div class="rw"><span>ID NUMBER</span><b id="pcId"></b></div>' +
+  '<div class="rw"><span>JOINED</span><b id="pcDate"></b></div>' +
+  '<div class="rw"><span>STATUS</span><b>CITIZEN</b></div>' +
+  '<button class="btn gold" id="pcLogout">LOG OUT</button>' +
+  '<button class="btn outline" id="pcClose">CLOSE</button>' +
+  '</div>';
+document.body.appendChild(pcard);
+
+function openProfile(){
+  var u = currentUser;
+  if (!u) return;
+  var name = u.displayName || u.email.split('@')[0];
+  var made = u.metadata && u.metadata.creationTime ? new Date(u.metadata.creationTime).toLocaleDateString() : '-';
+  document.getElementById('pcAvatar').textContent = name.charAt(0).toUpperCase();
+  document.getElementById('pcName').textContent = name;
+  document.getElementById('pcId').textContent = 'APX-' + u.uid.slice(0, 8).toUpperCase();
+  document.getElementById('pcDate').textContent = made;
+  pcard.classList.add('open');
+}
+function closeProfile(){ pcard.classList.remove('open'); }
+
 function showUser(){
   var b = document.getElementById('signBtn');
   if (currentUser) {
@@ -176,9 +224,7 @@ function showUser(){
 }
 function openModal(){
   if (currentUser) {
-    if (confirm('Log out ' + (currentUser.displayName || currentUser.email) + '?')) {
-      fb.signOut(auth);
-    }
+    openProfile();
     return;
   }
   document.getElementById('msg').textContent = '';
@@ -254,4 +300,7 @@ document.getElementById('go').onclick = submitForm;
 document.getElementById('forgot').onclick = function(e){ e.preventDefault(); forgotPassword(); };
 document.getElementById('close').onclick = closeModal;
 box.onclick = function(e){ if (e.target === box) closeModal(); };
+document.getElementById('pcClose').onclick = closeProfile;
+document.getElementById('pcLogout').onclick = function(){ closeProfile(); fb.signOut(auth); };
+pcard.onclick = function(e){ if (e.target === pcard) closeProfile(); };
 showUser();
