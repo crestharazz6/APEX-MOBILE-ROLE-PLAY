@@ -31,7 +31,7 @@
   <div class="box-text">Latest news and updates from the APEX MOBILE RP team.</div>
 
   <div id="adminBox">
-    <h3>ADMIN: POST NEWS</h3>
+    <h3>STAFF: POST NEWS</h3>
     <input id="newsTitle" placeholder="Title" maxlength="100" autocomplete="off">
     <textarea id="newsBody" placeholder="Write the news here..." maxlength="2000"></textarea>
     <button class="btn gold" onclick="postNews()">POST NEWS</button>
@@ -50,14 +50,11 @@
 </footer>
 <script src="script.js"></script>
 <script>
-var admins = [
-  'l7aplAtWWEQXa7QJjr9fkKRBDCk1',
-  '3AElu5MNaxTp9trOAAVXtyFLMKI2'
-];
-var wasAdmin = null;
+var wasStaff = null;
+var lastUid = null;
 
-function isAdminUser(){
-  return currentUser && admins.indexOf(currentUser.uid) !== -1;
+function isStaffUser(){
+  return !!(currentUser && (myRole === 'Owner' || myRole === 'Admin'));
 }
 
 function loadNews(){
@@ -92,20 +89,22 @@ function loadNews(){
 
       var p = document.createElement('p');
       p.style.whiteSpace = 'pre-wrap';
-      p.textContent = x.body;
+      p.textContent = x.text || x.body || '';
 
       card.appendChild(icon);
       card.appendChild(h);
       card.appendChild(dt);
       card.appendChild(p);
 
-      if (isAdminUser()) {
+      if (isStaffUser()) {
         var del = document.createElement('button');
         del.className = 'del';
         del.textContent = 'DELETE';
         del.onclick = function(){
           if (confirm('Delete this news?')) {
-            fs.deleteDoc(fs.doc(db, 'announcements', d.id)).then(loadNews);
+            fs.deleteDoc(fs.doc(db, 'announcements', d.id)).then(loadNews).catch(function(){
+              alert('Could not delete.');
+            });
           }
         };
         card.appendChild(del);
@@ -125,7 +124,7 @@ function postNews(){
   m.textContent = 'Posting...';
   fs.addDoc(fs.collection(db, 'announcements'), {
     title: t,
-    body: b,
+    text: b,
     createdAt: fs.serverTimestamp()
   }).then(function(){
     document.getElementById('newsTitle').value = '';
@@ -134,16 +133,18 @@ function postNews(){
     celebrate();
     loadNews();
   }).catch(function(){
-    m.textContent = 'Could not post. Are you logged in as Admin?';
+    m.textContent = 'Could not post. Only Admin and Owner can post news.';
   });
 }
 
 function tick(){
   if (!db || !fs) return;
-  var a = !!isAdminUser();
-  if (a !== wasAdmin) {
-    wasAdmin = a;
-    document.getElementById('adminBox').style.display = a ? 'block' : 'none';
+  var s = isStaffUser();
+  var uid = currentUser ? currentUser.uid : null;
+  if (s !== wasStaff || uid !== lastUid) {
+    wasStaff = s;
+    lastUid = uid;
+    document.getElementById('adminBox').style.display = s ? 'block' : 'none';
     loadNews();
   }
 }
