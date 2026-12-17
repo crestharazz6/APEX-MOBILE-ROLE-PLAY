@@ -4,18 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080808">
-<meta name="robots" content="noindex">
-<title>Admin Panel | APEX MOBILE RP</title>
+<title>Admin | APEX MOBILE RP</title>
 <link rel="stylesheet" href="style.css">
 <style>
-.item{background:#0c0c0e;border:1px solid #2a2412;border-radius:12px;padding:14px;margin:0 0 14px}
-.ihead{color:#f0d36d;font-weight:bold;margin:0 0 4px;word-break:break-word}
-.idate{color:#b58a22;font-size:12px;margin:0 0 10px}
-.line{margin:0 0 8px;word-break:break-word;white-space:pre-wrap}
-.line b{color:#d4af37}
-.line a{color:#f0d36d}
-.del{background:none;border:1px solid #b58a22;color:#f0d36d;border-radius:6px;padding:4px 10px;margin-top:6px;cursor:pointer}
 #panel{display:none}
+#deny{display:none}
+#msg2{color:#f0d36d;font-size:14px;min-height:20px;margin:10px 0}
+#search{width:100%;box-sizing:border-box;background:#050505;color:#fff;border:1px solid #2a2412;border-radius:8px;padding:12px;margin:0 0 12px;font:inherit}
+#search:focus{outline:none;border-color:#f0d36d}
+.rolebar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.rolebar select{flex:1 1 120px;background:#050505;color:#fff;border:1px solid #2a2412;border-radius:8px;padding:9px;font:inherit}
+.rolebar button{border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit}
+.setb{background:#d4af37;color:#050505;border:0;font-weight:700}
+.remb{background:none;color:#f0d36d;border:1px solid #b58a22}
+.curr{display:inline-block;margin:6px 0 0;padding:3px 12px;border:1px solid #d4af37;border-radius:999px;color:#f0d36d;font-size:12px;letter-spacing:1px}
+.locked{color:#8a8470;font-size:13px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -30,15 +33,18 @@
 
 <div class="pagehead"><h1>ADMIN PANEL</h1></div>
 <section>
-  <div class="box-text" id="note">Please Sign In as Admin.</div>
+
+  <div id="deny" class="box-text"></div>
 
   <div id="panel">
-    <h2>REPORTS / APPEALS</h2>
-    <div id="reportList"><div class="box-text">Loading...</div></div>
-
-    <h2>APPLICATIONS</h2>
-    <div id="appList"><div class="box-text">Loading...</div></div>
+    <div class="box-text">Give or remove roles. You can only change people below your own role.</div>
+    <input id="search" placeholder="Search player name..." autocomplete="off">
+    <div id="msg2"></div>
+    <div class="grid" id="plist">
+      <div class="box-text">Loading...</div>
+    </div>
   </div>
+
 </section>
 </main>
 <footer>
@@ -47,111 +53,171 @@
 </footer>
 <script src="script.js"></script>
 <script>
-var admins = [
-  'l7aplAtWWEQXa7QJjr9fkKRBDCk1',
-  '3AElu5MNaxTp9trOAAVXtyFLMKI2'
-];
-var lastState = '';
+var RANK = { Owner: 100, Admin: 80, Moderator: 60, Helper: 40, Leader: 20 };
+var ORDER = ['Owner', 'Admin', 'Moderator', 'Helper', 'Leader'];
+var players = [];
+var roles = {};
+var lastKey = null;
 
-function isAdminUser(){
-  return currentUser && admins.indexOf(currentUser.uid) !== -1;
+function myR(){
+  if (!currentUser) return 0;
+  if (isMainOwner(currentUser)) return 100;
+  return RANK[myRole] || 0;
 }
 
-function addLine(parent, label, value, asLink){
-  var p = document.createElement('p');
-  p.className = 'line';
-  var b = document.createElement('b');
-  b.textContent = label + ': ';
-  p.appendChild(b);
-  if (asLink && (value.indexOf('http://') === 0 || value.indexOf('https://') === 0)) {
-    var a = document.createElement('a');
-    a.href = value;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.textContent = value;
-    p.appendChild(a);
-  } else {
-    p.appendChild(document.createTextNode(value));
+function say(t){ document.getElementById('msg2').textContent = t; }
+
+function giveList(){
+  var out = [];
+  for (var i = 0; i < ORDER.length; i++) {
+    if (isMainOwner(currentUser) || RANK[ORDER[i]] < myR()) { out.push(ORDER[i]); }
   }
-  parent.appendChild(p);
+  return out;
 }
 
-function makeItem(coll, d){
-  var x = d.data();
-  var box = document.createElement('div');
-  box.className = 'item';
+function render(){
+  var list = document.getElementById('plist');
+  var q = document.getElementById('search').value.trim().toLowerCase();
+  list.innerHTML = '';
+  var shown = 0;
+  var options = giveList();
 
-  var head = document.createElement('div');
-  head.className = 'ihead';
-  head.textContent = String(x.type || '').toUpperCase() + ' from ' + (x.username || '?');
-  box.appendChild(head);
+  players.forEach(function(p){
+    if (q && p.name.toLowerCase().indexOf(q) === -1) return;
+    shown++;
 
-  var dt = document.createElement('div');
-  dt.className = 'idate';
-  if (x.createdAt) {
-    dt.textContent = x.createdAt.toDate().toLocaleString('en-GB');
-  }
-  box.appendChild(dt);
+    var card = document.createElement('div');
+    card.className = 'card';
 
-  if (coll === 'reports') {
-    addLine(box, 'Player', String(x.target || ''));
-    addLine(box, 'Details', String(x.details || ''));
-    if (x.evidence) { addLine(box, 'Proof', String(x.evidence), true); }
-  } else {
-    addLine(box, 'Game name', String(x.gameName || ''));
-    addLine(box, 'Discord', String(x.discord || ''));
-    addLine(box, 'Experience', String(x.experience || ''));
-    addLine(box, 'Reason', String(x.reason || ''));
-    addLine(box, 'Hours per day', String(x.hours));
-  }
+    var h = document.createElement('h3');
+    h.textContent = p.name;
+    card.appendChild(h);
 
-  var del = document.createElement('button');
-  del.className = 'del';
-  del.textContent = 'DELETE';
-  del.onclick = function(){
-    if (confirm('Delete this?')) {
-      fs.deleteDoc(fs.doc(db, coll, d.id)).then(loadAll);
+    var cur = document.createElement('div');
+    cur.className = 'curr';
+    cur.textContent = (roles[p.uid] || 'Citizen').toUpperCase();
+    card.appendChild(cur);
+
+    var targetRank = RANK[roles[p.uid]] || 0;
+    var canEdit = p.uid !== currentUser.uid && (isMainOwner(currentUser) || targetRank < myR());
+
+    if (!canEdit) {
+      var lk = document.createElement('div');
+      lk.className = 'locked';
+      lk.textContent = p.uid === currentUser.uid ? 'This is you.' : 'You cannot change this role.';
+      card.appendChild(lk);
+    } else {
+      var bar = document.createElement('div');
+      bar.className = 'rolebar';
+
+      var sel = document.createElement('select');
+      var first = document.createElement('option');
+      first.value = '';
+      first.textContent = 'Choose role...';
+      sel.appendChild(first);
+      options.forEach(function(r){
+        var o = document.createElement('option');
+        o.value = r;
+        o.textContent = r;
+        sel.appendChild(o);
+      });
+      bar.appendChild(sel);
+
+      var set = document.createElement('button');
+      set.className = 'setb';
+      set.textContent = 'SET ROLE';
+      set.onclick = function(){ setRole(p, sel.value); };
+      bar.appendChild(set);
+
+      if (roles[p.uid]) {
+        var rem = document.createElement('button');
+        rem.className = 'remb';
+        rem.textContent = 'REMOVE';
+        rem.onclick = function(){ removeRole(p); };
+        bar.appendChild(rem);
+      }
+      card.appendChild(bar);
     }
-  };
-  box.appendChild(del);
-  return box;
+    list.appendChild(card);
+  });
+
+  if (!shown) {
+    var e = document.createElement('div');
+    e.className = 'box-text';
+    e.textContent = 'No players found.';
+    list.appendChild(e);
+  }
 }
 
-function loadList(coll, listId){
-  var list = document.getElementById(listId);
-  var q = fs.query(fs.collection(db, coll), fs.orderBy('createdAt', 'desc'));
-  fs.getDocs(q).then(function(snap){
-    list.innerHTML = '';
-    if (snap.empty) {
-      var e = document.createElement('div');
-      e.className = 'box-text';
-      e.textContent = 'Nothing here yet.';
-      list.appendChild(e);
-      return;
-    }
-    snap.forEach(function(d){ list.appendChild(makeItem(coll, d)); });
+function setRole(p, role){
+  if (!role) { say('Choose a role first.'); return; }
+  say('Please wait...');
+  fs.setDoc(fs.doc(db, 'roles', p.uid), {
+    role: role,
+    username: p.name,
+    by: currentUser.uid,
+    at: fs.serverTimestamp()
+  }).then(function(){
+    roles[p.uid] = role;
+    say(p.name + ' is now ' + role + '.');
+    celebrate(['👑', '⭐']);
+    render();
   }).catch(function(){
-    list.textContent = 'Could not load. Please refresh.';
+    say('Not allowed. You can only give roles below your own.');
+  });
+}
+
+function removeRole(p){
+  if (!confirm('Remove the role of ' + p.name + '?')) return;
+  say('Please wait...');
+  fs.deleteDoc(fs.doc(db, 'roles', p.uid)).then(function(){
+    delete roles[p.uid];
+    say(p.name + ' is now a Citizen.');
+    render();
+  }).catch(function(){
+    say('Not allowed. You can only remove roles below your own.');
   });
 }
 
 function loadAll(){
-  loadList('reports', 'reportList');
-  loadList('applications', 'appList');
+  say('Loading...');
+  Promise.all([
+    fs.getDocs(fs.collection(db, 'players')),
+    fs.getDocs(fs.collection(db, 'roles'))
+  ]).then(function(r){
+    players = [];
+    roles = {};
+    r[0].forEach(function(d){
+      var x = d.data();
+      players.push({ uid: d.id, name: x.username || d.id.slice(0, 6) });
+    });
+    r[1].forEach(function(d){ roles[d.id] = d.data().role; });
+    players.sort(function(a, b){ return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+    say('');
+    render();
+  }).catch(function(){
+    say('Could not load players. Please refresh.');
+  });
 }
 
 function tick(){
   if (!db || !fs) return;
-  var state = !currentUser ? 'out' : (isAdminUser() ? 'admin' : 'other');
-  if (state === lastState) return;
-  lastState = state;
-  var note = document.getElementById('note');
-  document.getElementById('panel').style.display = state === 'admin' ? 'block' : 'none';
-  note.style.display = state === 'admin' ? 'none' : 'block';
-  if (state === 'out') { note.textContent = 'Please Sign In as Admin.'; }
-  if (state === 'other') { note.textContent = 'This page is for Admins only.'; }
-  if (state === 'admin') { loadAll(); }
+  var key = (currentUser ? currentUser.uid : '') + '|' + myRole + '|' + myR();
+  if (key === lastKey) return;
+  lastKey = key;
+  var panel = document.getElementById('panel');
+  var deny = document.getElementById('deny');
+  if (myR() >= 40) {
+    deny.style.display = 'none';
+    panel.style.display = 'block';
+    loadAll();
+  } else {
+    panel.style.display = 'none';
+    deny.style.display = 'block';
+    deny.textContent = currentUser ? 'Only Helper, Moderator, Admin and Owner can open this page.' : 'Please sign in first.';
+  }
 }
+document.getElementById('search').oninput = function(){ if (currentUser) render(); };
 setInterval(tick, 500);
 </script>
 </body>
