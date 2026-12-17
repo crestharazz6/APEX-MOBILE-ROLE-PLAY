@@ -64,25 +64,6 @@ if (nav) {
   }
 }
 
-// Admin tab: only the admin accounts see it in the menu.
-var adminIds = [
-  'l7aplAtWWEQXa7QJjr9fkKRBDCk1',
-  '3AElu5MNaxTp9trOAAVXtyFLMKI2'
-];
-function showAdminTab(){
-  var old = document.getElementById('adminTab');
-  var isAdm = currentUser && adminIds.indexOf(currentUser.uid) !== -1;
-  if (isAdm && !old && nav) {
-    var a = document.createElement('a');
-    a.id = 'adminTab';
-    a.href = 'admin.html';
-    a.textContent = 'Admin';
-    if (location.pathname.split('/').pop() === 'admin.html') { a.className = 'on'; }
-    nav.appendChild(a);
-  }
-  if (!isAdm && old) { old.remove(); }
-}
-
 // Firebase settings (APEX project). These are public and safe to show.
 var firebaseConfig = {
   apiKey: "AIzaSyB3gU66QJpvgagwK_cI6_fMeUHMWEiECRc",
@@ -100,6 +81,40 @@ var fs = null;
 var currentUser = null;
 var mode = 'login';
 
+// Roles: the main Owner is known by this Gmail. Other roles are saved in Firestore (roles/{uid}).
+var OWNER_EMAIL = 'crestharazz6@gmail.com';
+var myRole = null;
+
+function isMainOwner(u){
+  return !!(u && u.email === OWNER_EMAIL && u.emailVerified);
+}
+
+// Admin tab: only Owner and Admin roles see it in the menu.
+function showAdminTab(){
+  var old = document.getElementById('adminTab');
+  var isAdm = currentUser && (myRole === 'Owner' || myRole === 'Admin');
+  if (isAdm && !old && nav) {
+    var a = document.createElement('a');
+    a.id = 'adminTab';
+    a.href = 'admin.html';
+    a.textContent = 'Admin';
+    if (location.pathname.split('/').pop() === 'admin.html') { a.className = 'on'; }
+    nav.appendChild(a);
+  }
+  if (!isAdm && old) { old.remove(); }
+}
+
+// Find out the role of the logged-in person.
+function loadRole(){
+  myRole = null;
+  if (!currentUser || !db) { showAdminTab(); return; }
+  if (isMainOwner(currentUser)) { myRole = 'Owner'; showAdminTab(); return; }
+  fs.getDoc(fs.doc(db, 'roles', currentUser.uid)).then(function(s){
+    if (s.exists()) { myRole = s.data().role || null; }
+    showAdminTab();
+  }).catch(function(){ showAdminTab(); });
+}
+
 // Load Firebase from Google.
 var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
 Promise.all([
@@ -112,7 +127,7 @@ Promise.all([
   fs = m[2];
   auth = fb.getAuth(app);
   db = fs.getFirestore(app);
-  fb.onAuthStateChanged(auth, function(u){ currentUser = u; showUser(); showAdminTab(); });
+  fb.onAuthStateChanged(auth, function(u){ currentUser = u; showUser(); loadRole(); });
 }).catch(function(){});
 
 // Save the player's username in the public players list (only once per account).
@@ -187,6 +202,7 @@ box.innerHTML =
   '<input id="pass" type="password" placeholder="Password">' +
   '<a id="forgot" href="#" style="display:block;text-align:right;color:#f0d36d;font-size:13px;margin:0 0 12px">Forgot password?</a>' +
   '<button class="btn gold" id="go">LOGIN</button>' +
+  '<button class="btn outline" id="google">CONTINUE WITH GOOGLE</button>' +
   '<button class="btn outline" id="close">CLOSE</button>' +
   '<p class="note">Your password is handled securely by Google Firebase. This site never sees it.</p>' +
   '</div>';
@@ -202,7 +218,7 @@ pcard.innerHTML =
   '<div class="idr"><div class="ava" id="pcAvatar">A</div><div class="nm" id="pcName"></div></div>' +
   '<div class="rw"><span>ID NUMBER</span><b id="pcId"></b></div>' +
   '<div class="rw"><span>JOINED</span><b id="pcDate"></b></div>' +
-  '<div class="rw"><span>STATUS</span><b>CITIZEN</b></div>' +
+  '<div class="rw"><span>ROLE</span><b id="pcRole">CITIZEN</b></div>' +
   '<button class="btn gold" id="pcLogout">LOG OUT</button>' +
   '<button class="btn outline" id="pcClose">CLOSE</button>' +
   '</div>';
@@ -217,6 +233,7 @@ function openProfile(){
   document.getElementById('pcName').textContent = name;
   document.getElementById('pcId').textContent = 'APX-' + u.uid.slice(0, 8).toUpperCase();
   document.getElementById('pcDate').textContent = made;
+  document.getElementById('pcRole').textContent = (myRole || 'Citizen').toUpperCase();
   pcard.classList.add('open');
 }
 function closeProfile(){ pcard.classList.remove('open'); }
@@ -255,6 +272,10 @@ function niceError(code){
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'Wrong email or password.';
   if (code === 'auth/too-many-requests') return 'Too many tries. Please wait and try again.';
   if (code === 'auth/network-request-failed') return 'No internet. Please check your connection.';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google sign in was closed. Try again.';
+  if (code === 'auth/popup-blocked') return 'Popup was blocked. Allow popups for this site and try again.';
+  if (code === 'auth/unauthorized-domain') return 'This website is not allowed in Firebase yet.';
+  if (code === 'auth/operation-not-allowed') return 'Google login is not turned on in Firebase.';
   return 'Something went wrong. Please try again.';
 }
 function forgotPassword(){
@@ -298,6 +319,24 @@ function submitForm(){
     document.getElementById('pass').value = '';
     closeModal();
     showUser();
+    loadRole();
+  }).catch(function(e){
+    m.textContent = niceError(e.code);
+  });
+}
+function googleLogin(){
+  var m = document.getElementById('msg');
+  if (!auth) { m.textContent = 'Please wait a moment and try again.'; return; }
+  m.textContent = 'Please wait...';
+  var provider = new fb.GoogleAuthProvider();
+  fb.signInWithPopup(auth, provider).then(function(c){
+    var n = (c.user.displayName || c.user.email.split('@')[0]).slice(0, 20);
+    return n.length >= 3 ? savePlayer(c.user, n) : null;
+  }).then(function(){
+    currentUser = auth.currentUser;
+    closeModal();
+    showUser();
+    loadRole();
   }).catch(function(e){
     m.textContent = niceError(e.code);
   });
@@ -305,6 +344,7 @@ function submitForm(){
 document.getElementById('tabLogin').onclick = function(){ setTab('login'); };
 document.getElementById('tabReg').onclick = function(){ setTab('reg'); };
 document.getElementById('go').onclick = submitForm;
+document.getElementById('google').onclick = googleLogin;
 document.getElementById('forgot').onclick = function(e){ e.preventDefault(); forgotPassword(); };
 document.getElementById('close').onclick = closeModal;
 box.onclick = function(e){ if (e.target === box) closeModal(); };
