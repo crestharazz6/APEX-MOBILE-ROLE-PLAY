@@ -422,6 +422,7 @@ document.getElementById('pcChange').onclick = changeName;
 document.getElementById('pcLogout').onclick = function(){ closeProfile(); fb.signOut(auth); };
 pcard.onclick = function(e){ if (e.target === pcard) closeProfile(); };
 showUser();
+
 // APEX FX: icon ra touch animation
 var fxFile = document.createElement('script');
 fxFile.src = 'apex-fx.js';
