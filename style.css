@@ -105,3 +105,17 @@ input:focus,textarea:focus,.dd>button:focus-visible,.open>button{outline:0;borde
 .open .list button{animation:pick .3s calc(var(--i)*30ms) both}
 @keyframes pick{from{opacity:0;transform:translateX(-18px)}}
 @media(prefers-reduced-motion:reduce){.list,.open .list button{transition:none;animation:none}}
+
+/* 3D category cards */
+.cats{perspective:900px}
+.cats a{transform-style:preserve-3d;animation:flip .8s calc(var(--i)*90ms) backwards}
+.cats .box{animation:sway 6s calc(var(--i)*-.7s) ease-in-out infinite}
+@keyframes flip{from{opacity:0;transform:rotateY(-90deg)}}
+@keyframes sway{0%,100%{transform:perspective(600px) rotateY(-9deg)}50%{transform:perspective(600px) rotateY(9deg) translateY(-4px)}}
+h1{animation:rise .7s both}@keyframes rise{from{opacity:0;transform:perspective(600px) rotateX(70deg)}}
+/* all text gold */
+body,p,li,a,small,label,button,input,select,textarea,.note,footer,footer p{color:#e5cc98}
+small{opacity:.8}
+.btn:hover,.btn:active,nav a:hover,nav a:active{color:#f7e3a8}
+.btn:hover,.btn:active{color:#171714}
+@media(prefers-reduced-motion:reduce){.cats a,.cats .box,h1{animation:none}}
