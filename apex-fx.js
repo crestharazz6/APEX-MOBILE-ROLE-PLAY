@@ -32,19 +32,21 @@ down:'<path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>',
 user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',
 car:'<path d="M3 17v-5l3-6h12l3 6v5zM3 12h18M7 17v3M17 17v3"/>',
 cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+party:'<path d="M4 21l5-13 7 7zM14 4v3M20 10h-3M19 5l-3 3"/>',
 star:'<path d="M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z"/>'
 };
-function icon(k,mini){var e=document.createElement('span');e.className='ax-ico'+(mini?' ax-mini':'');e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 24 24">'+P[k]+'</svg>';return e}
+function icon(k,mini){var e=document.createElement('span');e.className='ax-ico'+(mini?' ax-mini':'');e.setAttribute('aria-hidden','true');if(P[k])e.innerHTML='<svg viewBox="0 0 24 24">'+P[k]+'</svg>';else{e.textContent=k;e.style.fontSize=mini?'13px':'24px'}return e}
 
 /* emoji -> custom icon */
-var E={'🏠':'home','🌇':'city','🏙':'city','🌆':'city','📜':'rules','📋':'rules','🛡':'shield','👮':'shield','🚓':'shield','🚀':'rocket','📢':'news','📣':'news','💬':'chat','⬇':'down','📥':'down','👤':'user','👥':'user','🚗':'car','🚕':'car','🚑':'cross','🏥':'cross','⭐':'star','🏛':'city'};
-var re=new RegExp('('+Object.keys(E).join('|')+')\\uFE0F?','u');
+var E={'🏠':'home','🌇':'city','🏙':'city','🌆':'city','📜':'rules','📋':'rules','🛡':'shield','👮':'shield','🚓':'shield','🚀':'rocket','📢':'news','📣':'news','💬':'chat','⬇':'down','📥':'down','👤':'user','👥':'user','🚗':'car','🚕':'car','🚑':'cross','🏥':'cross','⭐':'star','🏛':'city','🚘':'car','💰':'money','🎉':'party'};
+var re=new RegExp('('+Object.keys(E).join('|')+'|\\p{Emoji_Presentation})\\uFE0F?','u');
 var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),nodes=[],n;
 while((n=w.nextNode()))if(!/SCRIPT|STYLE|TEXTAREA|OPTION/.test(n.parentNode.nodeName)&&re.test(n.nodeValue))nodes.push(n);
-nodes.forEach(function(t){var m;while(t&&(m=t.nodeValue.match(re))){var rest=t.splitText(m.index);var after=rest.splitText(m[0].length);rest.replaceWith(icon(E[m[1]]));t=after}});
+nodes.forEach(function(t){var m;while(t&&(m=t.nodeValue.match(re))){var rest=t.splitText(m.index);var after=rest.splitText(m[0].length);rest.replaceWith(icon(E[m[1]]||m[1]));t=after}});
 
 /* nav icons */
-var NAV={'home':'home','about game':'city','rp rules':'rules','organisations':'shield','how to join':'rocket','announcements':'news','join community':'chat','sign in':'user'};
+var NAV={'home':'home','about game':'city','rp rules':'rules','organisations':'shield','how to join':'rocket','announcements':'news','join community':'chat','sign in':'user','staff':'shield','players':'user','report':'news','administrator':'star','leadership':'star','faq':'chat','admin':'shield'};
 document.querySelectorAll('a,button').forEach(function(a){
  var k=NAV[a.textContent.trim().toLowerCase()];
  if(k&&!a.querySelector('.ax-ico'))a.prepend(icon(k,true));
