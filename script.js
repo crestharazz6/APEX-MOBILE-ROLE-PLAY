@@ -11,7 +11,7 @@ const ICONS=['M3 5h18v11H3zM8 20h8M12 16v4', 'M8 3L3 7l3 4 2-1v11h8V10l2 1 3-4-5
 const icon=i=>`<span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg><img src="${PHOTOS[i]||`cat${i+1}.jpg`}" alt="" onerror="this.remove()"></span>`;
 // Unsplash License photos, by category number. Others use cat4.jpg, cat6.jpg etc. if uploaded
 const U=id=>`https://images.unsplash.com/photo-${id}?fm=jpg&q=70&w=500&h=625&auto=format&fit=crop`;
-const PHOTOS={0:U("1553774661-0651f14b2da4"),1:U("1551232864-3f0890e580d9"),2:U("1631050165423-3f29788b977b"),4:U("1618215649514-c73c18549d63")};
+const PHOTOS={0:U("1553774661-0651f14b2da4"),1:U("1551232864-3f0890e580d9"),2:U("1631050165423-3f29788b977b"),4:U("1618215649514-c73c18549d63"),3:U("1680965585463-386646047473"),5:U("1493690283958-32df2c86326e"),6:U("1499033300314-43c811cff6d5"),7:U("1418669112725-fb499fb61127")};
 const DISTRICTS="Achham,Arghakhanchi,Baglung,Baitadi,Bajhang,Bajura,Banke,Bara,Bardiya,Bhaktapur,Bhojpur,Chitwan,Dadeldhura,Dailekh,Dang,Darchula,Dhading,Dhankuta,Dhanusha,Dolakha,Dolpa,Doti,Eastern Rukum,Gorkha,Gulmi,Humla,Ilam,Jajarkot,Jhapa,Jumla,Kailali,Kalikot,Kanchanpur,Kapilvastu,Kaski,Kathmandu,Kavrepalanchok,Khotang,Lalitpur,Lamjung,Mahottari,Makwanpur,Manang,Morang,Mugu,Mustang,Myagdi,Nawalpur,Nuwakot,Okhaldhunga,Palpa,Panchthar,Parasi,Parbat,Parsa,Pyuthan,Ramechhap,Rasuwa,Rautahat,Rolpa,Rupandehi,Salyan,Sankhuwasabha,Saptari,Sarlahi,Sindhuli,Sindhupalchok,Siraha,Solukhumbu,Sunsari,Surkhet,Syangja,Tanahun,Taplejung,Terhathum,Udayapur,Western Rukum".split(",");
 const $=s=>document.querySelector(s),app=$("#app");
 const rs=n=>"रु. "+n.toLocaleString("en-IN");
@@ -24,7 +24,7 @@ function heart(id){wish[id]?delete wish[id]:wish[id]=1;save();route()}
 const pic=p=>`<div class="img"><img loading="lazy" src="${p.imgs[0]}" alt="${p.name}"></div>`;
 const card=p=>`<div class="card"><a href="#product/${p.id}">${pic(p)}<b>${p.name}</b><small>${p.cat}</small><p>${rs(p.price)}</p></a><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" aria-label="Wishlist" onclick="heart(${p.id})">${wish[p.id]?"♥":"♡"}</button></div>`;
 const grid=a=>a.length?`<div class="grid">${a.map(card).join("")}</div>`:`<p class="note">No products here yet. New items are coming soon.</p>`;
-const cats=()=>`<div class="grid cats">${CATS.map((c,i)=>`<a href="#shop/${i}">${icon(i)}${c}</a>`).join("")}</div>`;
+const cats=()=>`<div class="grid cats">${CATS.map((c,i)=>`<a style="--i:${i}" href="#shop/${i}">${icon(i)}${c}</a>`).join("")}</div>`;
 const page=(t,h)=>`<h1>${t}</h1>${h}`;
 const soon=(t,items)=>page(t,`<div class="note"><b>Not live yet.</b> This needs a secure server and database, which are not connected.</div><p>Planned:</p><ul>${items.split(",").map(x=>`<li>${x}</li>`).join("")}</ul>`);
 function send(title,form){
@@ -174,9 +174,9 @@ save();route();loadProducts();
 
 // 3D tilt on product cards
 const still=matchMedia("(prefers-reduced-motion: reduce)");
-function flat(){document.querySelectorAll(".card").forEach(c=>c.style.transform="")}
+function flat(){document.querySelectorAll(".card,.cats a").forEach(c=>c.style.transform="")}
 app.addEventListener("pointermove",e=>{
- const c=e.target.closest(".card");
+ const c=e.target.closest(".card,.cats a");
  if(!c||still.matches)return;
  const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;
  c.style.transform=`perspective(700px) rotateX(${-y*12}deg) rotateY(${x*12}deg) translateY(-4px)`;
