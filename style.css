@@ -119,3 +119,8 @@ small{opacity:.8}
 .btn:hover,.btn:active,nav a:hover,nav a:active{color:#f7e3a8}
 .btn:hover,.btn:active{color:#171714}
 @media(prefers-reduced-motion:reduce){.cats a,.cats .box,h1{animation:none}}
+
+/* 3D logo turn */
+.logo img{animation:turnlogo 7s ease-in-out infinite}
+@keyframes turnlogo{0%,65%{transform:perspective(300px) rotateY(0)}100%{transform:perspective(300px) rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.logo img{animation:none}}
