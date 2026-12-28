@@ -90,3 +90,18 @@ nav a:hover,nav a:active{color:#171714}
 .ib,.box,nav a{background:#000;border:2px solid transparent;background:linear-gradient(#000,#000) padding-box,linear-gradient(140deg,#8c6a2f,#f7e3a8 45%,#a9843f 70%,#f0d693) border-box}
 .ib svg,.box svg,nav svg{stroke:#f0d693;filter:drop-shadow(0 0 4px #c6a66b99)}
 nav a:hover,nav a:active{background:#2a2418;color:#f7e3a8}
+
+/* text boxes */
+input,textarea,.dd>button{background:linear-gradient(#14120d,#14120d) padding-box,linear-gradient(120deg,#6d5426,#f0d693,#6d5426) border-box;border:1px solid transparent;border-radius:22px 4px;padding:14px 18px;transition:box-shadow .25s,border-radius .25s}
+input:focus,textarea:focus,.dd>button:focus-visible,.open>button{outline:0;border-radius:4px 22px;box-shadow:0 0 16px #c6a66b77}
+/* dropdowns */
+.dd{position:relative}.dd select{position:absolute;bottom:0;left:50%;width:1px;height:1px;opacity:0;pointer-events:none;padding:0}
+.dd button{width:100%;font:700 1.05rem "Cormorant Garamond",serif;color:#e5cc98;text-align:left;cursor:pointer}
+.dd>button:after{content:"▾";float:right;transition:transform .3s}.open>button:after{transform:rotate(180deg)}
+.list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);max-height:290px;overflow:auto;background:#0d0d0b;border:1px solid var(--g);border-radius:4px 22px;visibility:hidden;opacity:0;transform:perspective(600px) rotateX(-35deg);transform-origin:top;transition:.25s}
+.open .list{visibility:visible;opacity:1;transform:none}
+.list button{display:block;background:none;border:0;border-bottom:1px solid var(--l);padding:12px 16px}
+.list button:hover,.list button:active{background:#c6a66b33}
+.open .list button{animation:pick .3s calc(var(--i)*30ms) both}
+@keyframes pick{from{opacity:0;transform:translateX(-18px)}}
+@media(prefers-reduced-motion:reduce){.list,.open .list button{transition:none;animation:none}}
