@@ -57,3 +57,15 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4;stroke
 .cats a{display:grid;justify-items:center;gap:10px;text-align:center}
 .cats .box{width:58px;height:66px;border-radius:30px 30px 3px 3px}
 header .logo{font-size:1.25rem}header .w{column-gap:8px}
+
+/* boxed menu */
+header{position:static}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;overflow:visible;white-space:normal;padding-top:6px}
+nav a{grid-column:span 2;display:grid;justify-items:center;align-content:center;gap:6px;padding:12px 4px;text-align:center;font:700 .72rem/1.3 Cinzel,serif;letter-spacing:.08em;color:var(--g);border:1px solid var(--g);border-radius:28px 28px 4px 4px;box-shadow:inset 0 0 0 3px var(--k),inset 0 0 0 4px #c6a66b55;transition:.2s}
+nav a:nth-child(n+4){grid-column:span 3}
+nav a:hover,nav a:active{background:var(--g);color:var(--k)}
+@media(min-width:700px){nav{grid-template-columns:repeat(5,1fr)}nav a,nav a:nth-child(n+4){grid-column:auto}}
+/* category photos */
+.cats .box{position:relative;overflow:hidden;width:100%;height:auto;aspect-ratio:4/5;border-radius:80px 80px 4px 4px;box-shadow:none}
+.cats .box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cats a{font-family:Cinzel,serif;font-weight:700;font-size:.85rem;letter-spacing:.05em}
