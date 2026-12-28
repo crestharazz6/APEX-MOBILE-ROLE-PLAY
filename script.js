@@ -1,7 +1,7 @@
 // SETUP: fill in your own details
 const CONFIG={whatsapp:"",email:"",
- supabaseUrl:"",  // https://xxxx.supabase.co
- supabaseKey:""}; // publishable key only, NEVER the secret key
+ supabaseUrl:"https://juvsqkmuvmwqshvzjocn.supabase.co",
+ supabaseKey:"sb_publishable_HBt1nGFFenAd-ygqelE_aQ_rpxlrJ8K"}; // publishable key only, NEVER the secret key
 const CATS=["Electronics","Fashion","Beauty & Personal Care","Home & Living","Watches & Accessories","Sports & Fitness","Mobile Accessories","Grocery & Daily Essentials"];
 // Add real products only. Each needs 3 or 4 photos, or it is not shown. Example:
 // {id:1,name:"Product name",cat:CATS[0],price:1500,stock:5,imgs:["p1a.jpg","p1b.jpg","p1c.jpg"]},
