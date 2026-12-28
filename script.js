@@ -1,5 +1,7 @@
 // SETUP: fill in your own details
-const CONFIG={whatsapp:"",email:""};
+const CONFIG={whatsapp:"",email:"",
+ supabaseUrl:"",  // https://xxxx.supabase.co
+ supabaseKey:""}; // publishable key only, NEVER the secret key
 const CATS=["Electronics","Fashion","Beauty & Personal Care","Home & Living","Watches & Accessories","Sports & Fitness","Mobile Accessories","Grocery & Daily Essentials"];
 // Add real products only. Each needs 3 or 4 photos, or it is not shown. Example:
 // {id:1,name:"Product name",cat:CATS[0],price:1500,stock:5,imgs:["p1a.jpg","p1b.jpg","p1c.jpg"]},
@@ -15,8 +17,6 @@ const $=s=>document.querySelector(s),app=$("#app");
 const rs=n=>"रु. "+n.toLocaleString("en-IN");
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}};
 let cart=load("np_cart"),wish=load("np_wish");
-// forget saved items that are no longer sold
-for(const s of [cart,wish])for(const i in s)if(!P.some(p=>p.id==i))delete s[i];
 function save(){try{localStorage.setItem("np_cart",JSON.stringify(cart));localStorage.setItem("np_wish",JSON.stringify(wish))}catch{}
 $("#cc").textContent=Object.values(cart).reduce((a,b)=>a+b,0)||"";$("#wc").textContent=Object.keys(wish).length||""}
 function add(id){const p=P.find(x=>x.id==id);cart[id]=Math.min((cart[id]||0)+1,p.stock);save();event.target.textContent="Added to cart"}
@@ -39,10 +39,10 @@ function filter(){
  if(s)a.sort((x,y)=>s==="lo"?x.price-y.price:y.price-x.price);
  $("#res").innerHTML=grid(a);
 }
-const total=()=>Object.entries(cart).reduce((t,[i,n])=>t+P.find(p=>p.id==i).price*n,0);
+const total=()=>inCart().reduce((t,[i,n])=>t+P.find(p=>p.id==i).price*n,0);
 function order(e){
  e.preventDefault();
- const items=Object.entries(cart).map(([i,n])=>P.find(p=>p.id==i).name+" × "+n).join(", ");
+ const items=inCart().map(([i,n])=>P.find(p=>p.id==i).name+" × "+n).join(", ");
  e.target.elements.Items.value=items+" | Subtotal "+rs(total());
  send("NEPORA order request (Cash on Delivery)",e.target);
 }
@@ -53,14 +53,98 @@ function preview(){
  $("#pv").innerHTML=f.slice(0,4).map(x=>`<img src="${URL.createObjectURL(x)}" alt="">`).join("");
  $("#msg").textContent=f.length<3||f.length>4?"Choose 3 or 4 photos. Selected: "+f.length:f.length+" photos selected.";
 }
+const ready=()=>CONFIG.supabaseUrl&&CONFIG.supabaseKey;
+const setup='<p class="note">This feature is not switched on yet.</p>';
+const clean=s=>String(s??"").replace(/[<>"'`]/g,"");
+function session(){try{const s=JSON.parse(localStorage.getItem("np_auth"));return s&&s.expires_at*1000>Date.now()?s:null}catch{return null}}
+async function api(path,{method="POST",body,type="application/json",token}={}){
+ const headers={apikey:CONFIG.supabaseKey,Prefer:"return=minimal"};
+ if(body)headers["Content-Type"]=type;
+ if(token)headers.Authorization="Bearer "+token;
+ const r=await fetch(CONFIG.supabaseUrl+path,{method,headers,body});
+ const t=await r.text();let d={};try{d=JSON.parse(t)}catch{}
+ if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Request failed");
+ return d;
+}
+async function loadProducts(){
+ if(!ready())return;
+ try{
+  const rows=await api("/rest/v1/products?select=id,name,cat,price,stock,details,imgs,shop&approved=is.true&order=id.desc",{method:"GET"});
+  P.length=0;
+  for(const r of rows)if(CATS.includes(r.cat))P.push({...r,name:clean(r.name),shop:clean(r.shop),details:clean(r.details),imgs:r.imgs.map(clean)});
+  for(const s of [cart,wish])for(const i in s)if(!P.some(p=>p.id==i))delete s[i];
+  save();
+  if(!/#(sell|contact|checkout|account)/.test(location.hash))route();
+ }catch(e){console.error(e)}
+}
+// shrink photos before upload
+async function shrink(file){
+ const img=await createImageBitmap(file),k=Math.min(1,1200/Math.max(img.width,img.height)),cv=document.createElement("canvas");
+ cv.width=img.width*k;cv.height=img.height*k;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+ return new Promise(r=>cv.toBlob(r,"image/jpeg",.8));
+}
 async function postProduct(e){
  e.preventDefault();
- const files=[...$("#ph").files],msg=$("#msg");
+ const f=e.target,files=[...$("#ph").files],msg=$("#msg"),btn=e.submitter,s=session();
+ if(!s)return route();
  if(files.length<3||files.length>4)return msg.textContent="3 or 4 photos are required.";
- const text="NEPORA product post\n"+[...new FormData(e.target)].map(([k,v])=>k+": "+v).join("\n");
- if(!navigator.canShare||!navigator.canShare({files}))return msg.textContent="This browser cannot share photos. Open the site in Chrome on your phone.";
- try{await navigator.share({files,text})}catch(err){if(err.name!=="AbortError")msg.textContent="Could not share. Please try again."}
+ if(!f.elements.cat.value)return msg.textContent="Select a category.";
+ btn.disabled=true;msg.textContent="Uploading photos…";
+ try{
+  const imgs=[];
+  for(const [i,file] of files.entries()){
+   const path=`${s.user.id}/${Date.now()}-${i}.jpg`;
+   await api("/storage/v1/object/products/"+path,{body:await shrink(file),type:"image/jpeg",token:s.access_token});
+   imgs.push(CONFIG.supabaseUrl+"/storage/v1/object/public/products/"+path);
+  }
+  const v=Object.fromEntries(new FormData(f));
+  await api("/rest/v1/products",{body:JSON.stringify({...v,price:+v.price,stock:+v.stock,imgs}),token:s.access_token});
+  await loadProducts();location.hash="#shop";
+ }catch(err){msg.textContent=err.message;btn.disabled=false}
 }
+async function contactUs(e){
+ e.preventDefault();
+ const f=e.target,v=Object.fromEntries(new FormData(f)),msg=$("#msg");
+ try{
+  await api("/rest/v1/messages",{body:JSON.stringify({name:v.name,phone:v["Mobile number"],message:v.message})});
+  f.reset();msg.textContent="Message sent.";
+ }catch(err){msg.textContent=err.message}
+}
+async function auth(e){
+ e.preventDefault();
+ const v=Object.fromEntries(new FormData(e.target)),isNew=e.submitter.value==="new",msg=$("#msg");
+ msg.textContent="Please wait…";
+ try{
+  const d=await api("/auth/v1/"+(isNew?"signup":"token?grant_type=password"),{body:JSON.stringify({email:v.email,password:v.password})});
+  if(d.access_token){d.expires_at=d.expires_at||Date.now()/1000+d.expires_in;localStorage.setItem("np_auth",JSON.stringify(d));route()}
+  else msg.textContent="Check your email to confirm, then log in.";
+ }catch(err){msg.textContent=err.message}
+}
+function logout(){localStorage.removeItem("np_auth");route()}
+function accountPage(){
+ if(!ready())return page("My account",setup);
+ const s=session();
+ if(s)return page("My account",`<p class="note">Signed in as ${clean(s.user.email)}</p><a class="btn" href="#sell">Post a product</a> <button class="btn" onclick="logout()">Log out</button>`);
+ return page("My account",`<form onsubmit="auth(event)">${field("email","email",'required placeholder="Email"')}${field("password","password",'required minlength="8" placeholder="Password (8+ characters)"')}<button class="btn" value="in">Log in</button><button class="btn" value="new">Create account</button><p id="msg" role="status"></p></form>`);
+}
+const inCart=()=>Object.entries(cart).filter(([i])=>P.some(p=>p.id==i));
+// animated dropdowns (the real select stays for form values)
+function dropdowns(){
+ app.querySelectorAll("select").forEach(s=>{
+  const w=document.createElement("div"),b=document.createElement("button"),l=document.createElement("div");
+  w.className="dd";b.type="button";l.className="list";
+  s.before(w);w.append(b,l,s);s.tabIndex=-1;
+  const show=()=>b.textContent=s.options[s.selectedIndex].text;
+  [...s.options].forEach((o,i)=>{
+   const x=document.createElement("button");x.type="button";x.textContent=o.text;x.style.setProperty("--i",Math.min(i,10));
+   x.onclick=()=>{s.selectedIndex=i;show();w.classList.remove("open");s.dispatchEvent(new Event("input",{bubbles:true}))};
+   l.append(x);
+  });
+  b.onclick=()=>{const open=!w.classList.contains("open");document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open"));w.classList.toggle("open",open)};
+  show();
+ });
+}
+addEventListener("click",e=>{if(!e.target.closest(".dd"))document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open"))});
 function route(){
  const [r,a]=(location.hash.slice(1)||"home").split("/");
  const pages={
@@ -69,22 +153,24 @@ function route(){
  categories:()=>page("Categories",cats()),
  product:()=>{const p=P.find(x=>x.id==a);return p?page(p.name,`<div class="gallery">${p.imgs.slice(0,4).map(s=>`<img src="${s}" alt="${p.name}">`).join("")}</div><h2>${rs(p.price)}</h2><p>${p.cat}. ${p.stock} in stock.</p><p><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" onclick="heart(${p.id})">${wish[p.id]?"Remove from wishlist":"Save to wishlist"}</button></p><h2>Ratings and reviews</h2><p>No reviews yet.</p>`):page("Product not found",grid([]))},
  wishlist:()=>page("Wishlist",grid(P.filter(p=>wish[p.id]))),
- cart:()=>{const e=Object.entries(cart);return page("Cart",e.length?e.map(([i,n])=>{const p=P.find(x=>x.id==i);return`<div class="row"><b>${p.name}</b><span>${rs(p.price)}</span><input type="number" min="0" max="${p.stock}" value="${n}" aria-label="Quantity" onchange="const v=Math.min(Math.floor(+this.value),${p.stock});v>0?cart[${i}]=v:delete cart[${i}];save();route()"></div>`}).join("")+`<h2>Subtotal ${rs(total())}</h2><a class="btn" href="#checkout">Checkout</a>`:grid([]))},
- checkout:()=>!Object.keys(cart).length?page("Checkout",grid([])):page("Checkout",`<p class="note">Cash on Delivery. Your order is a request until NEPORA confirms price, stock and delivery charge with you. eSewa and Khalti are not available yet.</p><form onsubmit="order(event)">${field("Full name")}${phone()}<select name="District" aria-label="District" required><option value="">Select district</option>${DISTRICTS.map(d=>`<option>${d}</option>`)}</select>${field("Municipality / Rural municipality")}${field("Ward number","number",'required min="1" max="35"')}${field("Tole, street or landmark")}<input type="hidden" name="Items"><button class="btn">Send order request</button></form>`),
- sell:()=>page("Sell on NEPORA",`<p class="note">Post your product with 3 or 4 clear photos. In the share menu, choose WhatsApp and send it to NEPORA${CONFIG.whatsapp?" (+"+CONFIG.whatsapp+")":""}. We review it before listing.</p><form onsubmit="postProduct(event)">${field("Shop name")}${phone()}${field("Product name")}<select name="Category" aria-label="Category" required><option value="">Select category</option>${CATS.map(x=>`<option>${x}</option>`).join("")}</select>${field("Price (NPR)","number",'required min="1"')}${field("Stock","number",'required min="1"')}<textarea name="Details" rows="4" placeholder="Product details" aria-label="Product details" required></textarea><label class="btn">Choose 3 or 4 photos<input id="ph" type="file" accept="image/*" multiple hidden onchange="preview()"></label><div id="pv" class="gallery"></div><button class="btn">Share product post</button><p id="msg" role="status"></p></form>`),
+ cart:()=>{const e=inCart();return page("Cart",e.length?e.map(([i,n])=>{const p=P.find(x=>x.id==i);return`<div class="row"><b>${p.name}</b><span>${rs(p.price)}</span><input type="number" min="0" max="${p.stock}" value="${n}" aria-label="Quantity" onchange="const v=Math.min(Math.floor(+this.value),${p.stock});v>0?cart[${i}]=v:delete cart[${i}];save();route()"></div>`}).join("")+`<h2>Subtotal ${rs(total())}</h2><a class="btn" href="#checkout">Checkout</a>`:grid([]))},
+ checkout:()=>!inCart().length?page("Checkout",grid([])):page("Checkout",`<p class="note">Cash on Delivery. Your order is a request until NEPORA confirms price, stock and delivery charge with you. eSewa and Khalti are not available yet.</p><form onsubmit="order(event)">${field("Full name")}${phone()}<select name="District" aria-label="District" required><option value="">Select district</option>${DISTRICTS.map(d=>`<option>${d}</option>`)}</select>${field("Municipality / Rural municipality")}${field("Ward number","number",'required min="1" max="35"')}${field("Tole, street or landmark")}<input type="hidden" name="Items"><button class="btn">Send order request</button></form>`),
+ sell:()=>!ready()?page("Sell on NEPORA",setup):!session()?page("Sell on NEPORA",'<p class="note">Log in to post a product.</p><a class="btn" href="#account">Log in or create account</a>'):page("Sell on NEPORA",`<p class="note">Add 3 or 4 clear photos. Your post appears in the shop.</p><form onsubmit="postProduct(event)">${field("shop","text",'required placeholder="Shop name"')}${phone()}${field("name","text",'required maxlength="80" placeholder="Product name"')}<select name="cat" aria-label="Category" required><option value="">Select category</option>${CATS.map(x=>`<option>${x}</option>`).join("")}</select>${field("price","number",'required min="1" placeholder="Price (NPR)"')}${field("stock","number",'required min="1" placeholder="Stock"')}<textarea name="details" rows="4" maxlength="1000" placeholder="Product details" aria-label="Product details" required></textarea><label class="btn">Choose 3 or 4 photos<input id="ph" type="file" accept="image/*" multiple hidden onchange="preview()"></label><div id="pv" class="gallery"></div><button class="btn">Post product</button><p id="msg" role="status"></p></form>`),
+ account:()=>accountPage(),
  track:()=>soon("Order tracking","Live order status,Delivery updates")+`<p><a href="#contact"><u>Contact us about an order</u></a></p>`,
  seller:()=>soon("Seller dashboard","Seller login,Add and edit products,Image uploads,Inventory,Orders,Sales reports"),
  admin:()=>soon("Admin dashboard","Customers,Seller approval,Products and categories,Orders,Marketplace settings,Promotional banners,Activity monitoring"),
  about:()=>page("About us","<p>NEPORA is building a multi-vendor marketplace for Nepal, bringing sellers and shoppers together with clear NPR prices and Cash on Delivery.</p>"),
- contact:()=>page("Contact us",`<form onsubmit="event.preventDefault();send('NEPORA enquiry',this)">${field("Name")}${phone()}<textarea name="Message" rows="5" placeholder="Message" aria-label="Message" required></textarea><button class="btn">Send message</button></form>`),
- privacy:()=>page("Privacy policy",'<p class="note">Draft. Have a lawyer review it before launch.</p><ul><li>Your cart and wishlist are stored in your browser.</li><li>Details in order, seller and contact forms go to NEPORA through WhatsApp or email, only when you send them.</li><li>We use them to handle your request and delivery.</li><li>Contact us to ask for correction or deletion.</li><li>Fonts load from Google Fonts.</li></ul>'),
+ contact:()=>page("Contact us",ready()?`<form onsubmit="contactUs(event)">${field("name","text",'required placeholder="Your name"')}${phone()}<textarea name="message" rows="5" maxlength="2000" placeholder="Message" aria-label="Message" required></textarea><button class="btn">Send message</button><p id="msg" role="status"></p></form>`:setup),
+ privacy:()=>page("Privacy policy",'<p class="note">Draft. Have a lawyer review it before launch.</p><ul><li>Your cart and wishlist are stored in your browser.</li><li>Details in order, seller and contact forms go to NEPORA through WhatsApp or email, only when you send them.</li><li>We use them to handle your request and delivery.</li><li>Contact us to ask for correction or deletion.</li><li>Accounts, product posts and contact messages are stored with Supabase. Product posts and photos are public.</li><li>Fonts load from Google Fonts.</li></ul>'),
  terms:()=>page("Terms & conditions",'<p class="note">Draft. Have a lawyer review it before launch.</p><ul><li>An order is accepted only after NEPORA confirms it.</li><li>Prices are in NPR. Delivery charges are confirmed before dispatch.</li><li>Sellers must list genuine, legal goods with accurate details.</li><li>Return and refund terms will be published before sales begin.</li></ul>')
  };
  app.innerHTML=(pages[r]||pages.home)();
+ dropdowns();
  if(r==="shop")filter();
 }
 addEventListener("hashchange",()=>{route();scrollTo(0,0)});
-save();route();
+save();route();loadProducts();
 
 // 3D tilt on product cards
 const still=matchMedia("(prefers-reduced-motion: reduce)");
