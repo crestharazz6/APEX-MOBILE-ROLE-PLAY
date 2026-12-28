@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://crestharazz6.github.io/apex-mobile-rp/sitemap.xml
+Sitemap: https://crestharazz6.github.io/APEX-MOBILE-ROLE-PLAY/sitemap.xml
