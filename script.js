@@ -1,12 +1,10 @@
 // SETUP: fill in your own details
-const CONFIG={whatsapp:"",email:"",
- supabaseUrl:"",  // https://xxxx.supabase.co
- supabaseKey:""}; // publishable (anon) key only, NEVER the secret key // whatsapp like "97798XXXXXXXX"
+const CONFIG={whatsapp:"",email:""};
 const CATS=["Electronics","Fashion","Beauty & Personal Care","Home & Living","Watches & Accessories","Sports & Fitness","Mobile Accessories","Grocery & Daily Essentials"];
 // Replace samples with real products; remove sample:true; add img:"images/name.jpg"
 const P=[["Wireless earbuds",0,2499],["Cotton kurta",1,1850],["Face moisturiser",2,720],["Ceramic table lamp",3,3200],["Classic wrist watch",4,4500],["Yoga mat",5,1400],["USB-C fast charger",6,950],["Himalayan tea, 250 g",7,480]].map(([name,c,price],i)=>({id:i+1,name,cat:CATS[c],price,stock:10,sample:true}));
 const ICONS=['M3 5h18v11H3zM8 20h8M12 16v4', 'M8 3L3 7l3 4 2-1v11h8V10l2 1 3-4-5-4c-1 3-7 3-8 0z', 'M9 10h6v11H9zM10 10V6l4-3v7', 'M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6', 'M12 7a5 5 0 100 10 5 5 0 000-10zM9 8l1-6h4l1 6M9 16l1 6h4l1-6M12 10v2h2', 'M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12', 'M7 2h10v20H7zM11 18h2', 'M4 9h16l-2 12H6zM8 9l4-6 4 6'];
-const icon=i=>`<span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg></span>`;
+const icon=i=>`<span class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg><img src="cat${i+1}.jpg" alt="" onerror="this.remove()"></span>`;
 const DISTRICTS="Achham,Arghakhanchi,Baglung,Baitadi,Bajhang,Bajura,Banke,Bara,Bardiya,Bhaktapur,Bhojpur,Chitwan,Dadeldhura,Dailekh,Dang,Darchula,Dhading,Dhankuta,Dhanusha,Dolakha,Dolpa,Doti,Eastern Rukum,Gorkha,Gulmi,Humla,Ilam,Jajarkot,Jhapa,Jumla,Kailali,Kalikot,Kanchanpur,Kapilvastu,Kaski,Kathmandu,Kavrepalanchok,Khotang,Lalitpur,Lamjung,Mahottari,Makwanpur,Manang,Morang,Mugu,Mustang,Myagdi,Nawalpur,Nuwakot,Okhaldhunga,Palpa,Panchthar,Parasi,Parbat,Parsa,Pyuthan,Ramechhap,Rasuwa,Rautahat,Rolpa,Rupandehi,Salyan,Sankhuwasabha,Saptari,Sarlahi,Sindhuli,Sindhupalchok,Siraha,Solukhumbu,Sunsari,Surkhet,Syangja,Tanahun,Taplejung,Terhathum,Udayapur,Western Rukum".split(",");
 const $=s=>document.querySelector(s),app=$("#app");
 const rs=n=>"रु. "+n.toLocaleString("en-IN");
@@ -44,51 +42,17 @@ function order(e){
 }
 const field=(n,t="text",x="required")=>`<input name="${n}" type="${t}" placeholder="${n}" aria-label="${n}" ${x}>`;
 const phone=()=>field("Mobile number","tel",'required pattern="9[678][0-9]{8}" title="10-digit Nepal mobile number"');
-// Accounts (Supabase Auth)
-const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-function session(){try{const s=JSON.parse(localStorage.getItem("np_auth"));return s&&s.expires_at*1000>Date.now()?s:null}catch{return null}}
-function api(path,body,token){
- const headers={apikey:CONFIG.supabaseKey,"Content-Type":"application/json"};
- if(token)headers.Authorization="Bearer "+token;
- return fetch(CONFIG.supabaseUrl+"/auth/v1/"+path,{method:"POST",headers,body:body&&JSON.stringify(body)}).then(async r=>{
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.msg||d.error_description||d.message||"Request failed");
-  return d;
- });
-}
-async function auth(e){
- e.preventDefault();
- const f=e.target,v=Object.fromEntries(new FormData(f)),isNew=e.submitter.value==="new",msg=$("#msg");
- if(isNew&&!v.name.trim())return msg.textContent="Enter your full name to create an account.";
- msg.textContent="Please wait…";
- try{
-  const d=isNew?await api("signup",{email:v.email,password:v.password,data:{full_name:v.name}}):await api("token?grant_type=password",{email:v.email,password:v.password});
-  if(d.access_token){d.expires_at=d.expires_at||Date.now()/1000+d.expires_in;localStorage.setItem("np_auth",JSON.stringify(d));route()}
-  else msg.textContent="Check your email for a confirmation link, then log in.";
- }catch(err){msg.textContent=err.message}
-}
-async function logout(){
- const s=session();localStorage.removeItem("np_auth");route();
- if(s)api("logout",null,s.access_token).catch(()=>{});
-}
-function accountPage(){
- if(!CONFIG.supabaseUrl||!CONFIG.supabaseKey)return page("My account",'<p class="note">Accounts are not switched on yet.</p>');
- const s=session();
- if(s)return page("My account",`<p class="note">Signed in as <b>${esc(s.user.user_metadata.full_name||"")}</b><br>${esc(s.user.email)}</p><button class="btn" onclick="logout()">Log out</button>`);
- return page("My account",`<form onsubmit="auth(event)">${field("name","text",'autocomplete="name"')}${field("email","email",'required autocomplete="email"')}${field("password","password",'required minlength="8"')}<button class="btn" value="in">Log in</button><button class="btn alt" value="new">Create account</button><p id="msg" role="status"></p><small>Name is needed only for a new account. Password: at least 8 characters.</small></form>`);
-}
 function route(){
  const [r,a]=(location.hash.slice(1)||"home").split("/");
  const pages={
  home:()=>`<section class="hero"><h1>Discover More.<br>Shop Better.</h1><p>A marketplace made for Nepal</p><div class="stage"><div class="ring">${CATS.map((c,i)=>`<a style="--i:${i}" href="#shop/${i}">${c}</a>`).join("")}</div></div><a class="btn" href="#shop">Shop now</a> <button class="btn" onclick="this.closest('.hero').classList.toggle('paused');this.textContent=this.textContent[0]==='P'?'Rotate':'Pause'">Pause</button></section><h2>Shop by category</h2>${cats()}<h2>Featured</h2>${grid(P.slice(0,4))}`,
  shop:()=>page("Shop",`<div class="filters" oninput="filter()"><input id="q" type="search" placeholder="Search products" aria-label="Search products"><select id="c" aria-label="Category"><option value="">All categories</option>${CATS.map((c,i)=>`<option value="${i}" ${a==i?"selected":""}>${c}</option>`).join("")}</select><input id="m" type="number" placeholder="Max price (रु.)" aria-label="Maximum price"><select id="s" aria-label="Sort"><option value="">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></div><div id="res"></div>`),
  categories:()=>page("Categories",cats()),
- product:()=>{const p=P.find(x=>x.id==a);return p?page(p.name,`<div style="max-width:420px">${pic(p)}</div><h2>${rs(p.price)}</h2><p>${p.cat}. ${p.sample?"Sample listing, not for sale.":p.stock+" in stock."}</p><p><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" onclick="heart(${p.id})">${wish[p.id]?"Remove from wishlist":"Save to wishlist"}</button></p><h2>Ratings and reviews</h2><p>No reviews yet. Reviews open when customer accounts launch.</p>`):page("Product not found",grid([]))},
+ product:()=>{const p=P.find(x=>x.id==a);return p?page(p.name,`<div style="max-width:420px">${pic(p)}</div><h2>${rs(p.price)}</h2><p>${p.cat}. ${p.sample?"Sample listing, not for sale.":p.stock+" in stock."}</p><p><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" onclick="heart(${p.id})">${wish[p.id]?"Remove from wishlist":"Save to wishlist"}</button></p><h2>Ratings and reviews</h2><p>No reviews yet.</p>`):page("Product not found",grid([]))},
  wishlist:()=>page("Wishlist",grid(P.filter(p=>wish[p.id]))),
  cart:()=>{const e=Object.entries(cart);return page("Cart",e.length?e.map(([i,n])=>{const p=P.find(x=>x.id==i);return`<div class="row"><b>${p.name}</b><span>${rs(p.price)}</span><input type="number" min="0" max="${p.stock}" value="${n}" aria-label="Quantity" onchange="const v=Math.min(Math.floor(+this.value),${p.stock});v>0?cart[${i}]=v:delete cart[${i}];save();route()"></div>`}).join("")+`<h2>Subtotal ${rs(total())}</h2><a class="btn" href="#checkout">Checkout</a>`:grid([]))},
  checkout:()=>!Object.keys(cart).length?page("Checkout",grid([])):page("Checkout",`<p class="note">Cash on Delivery. Your order is a request until NEPORA confirms price, stock and delivery charge with you. eSewa and Khalti are not available yet.</p><form onsubmit="order(event)">${field("Full name")}${phone()}<select name="District" aria-label="District" required><option value="">Select district</option>${DISTRICTS.map(d=>`<option>${d}</option>`)}</select>${field("Municipality / Rural municipality")}${field("Ward number","number",'required min="1" max="35"')}${field("Tole, street or landmark")}<input type="hidden" name="Items"><button class="btn">Send order request</button></form>`),
  sell:()=>page("Sell on NEPORA",`<p class="note">Send us your application. We review it and reply; this does not create a seller account.</p><form onsubmit="event.preventDefault();send('NEPORA seller application',this)">${field("Shop name")}${field("Owner name")}${phone()}${field("District")}${field("PAN / VAT number","text","")}${field("What you sell")}<button class="btn">Send application</button></form>`),
- account:()=>accountPage(),
  track:()=>soon("Order tracking","Live order status,Delivery updates")+`<p><a href="#contact"><u>Contact us about an order</u></a></p>`,
  seller:()=>soon("Seller dashboard","Seller login,Add and edit products,Image uploads,Inventory,Orders,Sales reports"),
  admin:()=>soon("Admin dashboard","Customers,Seller approval,Products and categories,Orders,Marketplace settings,Promotional banners,Activity monitoring"),
