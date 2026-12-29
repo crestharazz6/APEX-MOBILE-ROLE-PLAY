@@ -124,3 +124,12 @@ small{opacity:.8}
 .logo img{animation:turnlogo 7s ease-in-out infinite}
 @keyframes turnlogo{0%,65%{transform:perspective(300px) rotateY(0)}100%{transform:perspective(300px) rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){.logo img{animation:none}}
+
+/* category cards: no animation */
+.cats a,.cats .box,.cats a:hover{animation:none;transform:none;transform-style:flat}
+/* profile */
+.profile{text-align:center;padding:32px 18px;border:1px solid var(--g);border-radius:120px 120px 4px 4px;background:radial-gradient(ellipse at 50% 0,#3a3428,#171714 70%);overflow-wrap:anywhere}
+.avatar{width:96px;height:112px;margin:0 auto 14px;display:grid;place-items:center;font:700 2.6rem Cinzel,serif;color:#f0d693;border:2px solid var(--g);border-radius:48px 48px 4px 4px;background:#000}
+.profile .btn{margin-top:10px}
+.hero h1{color:#e5cc98}
+.profile h1:after{margin-inline:auto}
