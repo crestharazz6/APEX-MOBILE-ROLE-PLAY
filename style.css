@@ -133,3 +133,12 @@ small{opacity:.8}
 .profile .btn{margin-top:10px}
 .hero h1{color:#e5cc98}
 .profile h1:after{margin-inline:auto}
+
+/* sports: football + cricket */
+.cats .box.mix img{height:50%;bottom:auto}
+.cats .box.mix img+img{top:50%;border-top:2px solid var(--g)}
+/* photo thumbnails and settings */
+.thumb{position:relative;padding:0;border:0;background:none;cursor:pointer}
+.thumb img{display:block}
+.thumb:after{content:"×";position:absolute;top:6px;right:6px;width:28px;line-height:28px;border-radius:14px;background:#000c;color:#f0d693;font-size:1.3rem}
+.profile .gear{margin-top:10px;vertical-align:middle}
