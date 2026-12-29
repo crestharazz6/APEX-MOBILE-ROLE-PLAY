@@ -22,17 +22,15 @@ $("#cc").textContent=Object.values(cart).reduce((a,b)=>a+b,0)||"";$("#wc").textC
 function add(id){const p=P.find(x=>x.id==id);cart[id]=Math.min((cart[id]||0)+1,p.stock);save();event.target.textContent="Added to cart"}
 function heart(id){wish[id]?delete wish[id]:wish[id]=1;save();route()}
 const pic=p=>`<div class="img"><img loading="lazy" src="${p.imgs[0]}" alt="${p.name}"></div>`;
-const card=p=>`<div class="card"><a href="#product/${p.id}">${pic(p)}<b>${p.name}</b><small>${p.cat}</small><p>${rs(p.price)}</p></a><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" aria-label="Wishlist" onclick="heart(${p.id})">${wish[p.id]?"♥":"♡"}</button></div>`;
+const card=p=>`<div class="card"><a href="#product/${p.id}">${pic(p)}<b>${p.name}</b><small>${p.cat}</small><p>${rs(p.price)}</p></a><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" aria-label="Wishlist" onclick="heart(${p.id})">${wish[p.id]?"♥":"♡"}</button> <a class="btn" href="#checkout/${p.id}">Order on WhatsApp</a></div>`;
 const grid=a=>a.length?`<div class="grid">${a.map(card).join("")}</div>`:`<p class="note">No products here yet. New items are coming soon.</p>`;
 const cats=()=>`<div class="grid cats">${CATS.map((c,i)=>`<a style="--i:${i}" href="#shop/${i}">${icon(i)}${c}</a>`).join("")}</div>`;
 const page=(t,h)=>`<h1>${t}</h1>${h}`;
 const soon=(t,items)=>page(t,`<div class="note"><b>Not live yet.</b> This needs a secure server and database, which are not connected.</div><p>Planned:</p><ul>${items.split(",").map(x=>`<li>${x}</li>`).join("")}</ul>`);
-function send(title,form){
- const text=title+"\n"+[...new FormData(form)].map(([k,v])=>k+": "+v).join("\n");
- if(CONFIG.whatsapp)location.href=`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
- else if(CONFIG.email)location.href=`mailto:${CONFIG.email}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
- else alert("Not sent. NEPORA has not set up a contact number or email yet.");
-}
+// seller's number first, NEPORA's number as backup
+const waNumber=p=>{const n=String(p.phone||"").replace(/\D/g,"").slice(-10);return /^9[678]\d{8}$/.test(n)?"977"+n:CONFIG.whatsapp};
+const mapLink=(la,ln)=>la&&ln?`https://maps.google.com/?q=${+la},${+ln}`:"";
+const place=v=>[v.address,v.district].filter(Boolean).join(", ");
 function filter(){
  const q=$("#q").value.toLowerCase(),c=$("#c").value,m=+$("#m").value||Infinity,s=$("#s").value;
  const a=P.filter(p=>p.name.toLowerCase().includes(q)&&(c===""||p.cat===CATS[c])&&p.price<=m);
@@ -40,14 +38,37 @@ function filter(){
  $("#res").innerHTML=grid(a);
 }
 const total=()=>inCart().reduce((t,[i,n])=>t+P.find(p=>p.id==i).price*n,0);
-function order(e){
+function order(e,id){
  e.preventDefault();
- const items=inCart().map(([i,n])=>P.find(p=>p.id==i).name+" × "+n).join(", ");
- e.target.elements.Items.value=items+" | Subtotal "+rs(total());
- send("NEPORA order request (Cash on Delivery)",e.target);
+ const p=P.find(x=>x.id==id),v=Object.fromEntries(new FormData(e.target));
+ const map=mapLink(v.lat,v.lng);
+ const text=["NEPORA order (Cash on Delivery)","Product: "+p.name,"Quantity: "+v.qty,"Price: "+rs(p.price)+" each","Total: "+rs(p.price*v.qty)+" (delivery charge extra)","Name: "+v.fullname,"Mobile: "+v.mobile,"Address: "+v.tole+", "+v.municipality+"-"+v.ward+", "+v.district,map?"Map: "+map:""].filter(Boolean).join("\n");
+ location.href=`https://wa.me/${waNumber(p)}?text=${encodeURIComponent(text)}`;
 }
-const field=(n,t="text",x="required")=>`<input name="${n}" type="${t}" placeholder="${n}" aria-label="${n}" ${x}>`;
-const phone=()=>field("Mobile number","tel",'required pattern="9[678][0-9]{8}" title="10-digit Nepal mobile number"');
+const field=(n,t="text",x="required")=>`<input name="${n}" type="${t}" ${x.includes("placeholder=")?"":`placeholder="${n}"`} aria-label="${n}" ${x}>`;
+const phone=(n="Mobile number",val="",ph="Mobile number")=>field(n,"tel",`required pattern="9[678][0-9]{8}" title="10-digit Nepal mobile number" placeholder="${ph}" value="${clean(val)}"`);
+const meta=()=>session()?.user?.user_metadata||{};
+function locationFields(v={}){
+ const t=(n,ph,type="text",x="")=>field(n,type,`required placeholder="${ph}" value="${clean(v[n])}" ${x}`);
+ return `<h3>Location</h3><select name="district" aria-label="District" required><option value="">Select district</option>${DISTRICTS.map(d=>`<option ${v.district===d?"selected":""}>${d}</option>`).join("")}</select>${t("municipality","Municipality / Rural municipality")}${t("ward","Ward number","number",'min="1" max="35"')}${t("tole","Tole, street or landmark")}<input type="hidden" name="lat" value="${clean(v.lat)}"><input type="hidden" name="lng" value="${clean(v.lng)}"><button type="button" class="btn" onclick="gps(this)">Use my GPS location</button><p class="gps" role="status">${v.lat?"GPS location saved.":"GPS is optional."}</p>`;
+}
+function gps(btn){
+ const f=btn.form,out=f.querySelector(".gps");
+ if(!navigator.geolocation)return out.textContent="GPS is not available on this phone.";
+ out.textContent="Finding your location…";
+ navigator.geolocation.getCurrentPosition(
+  p=>{f.elements.lat.value=p.coords.latitude.toFixed(5);f.elements.lng.value=p.coords.longitude.toFixed(5);out.innerHTML=`GPS location added. <a href="${mapLink(f.elements.lat.value,f.elements.lng.value)}" target="_blank" rel="noopener"><u>Check on map</u></a>`},
+  ()=>out.textContent="Could not get GPS. Allow location permission, or just type the address.",
+  {enableHighAccuracy:true,timeout:15000});
+}
+function checkoutPage(id){
+ const p=P.find(x=>x.id==id);
+ if(!p){const e=inCart();return page("Checkout",e.length?`<p>Order each item from its seller.</p>`+e.map(([i,n])=>`<div class="row"><b>${P.find(x=>x.id==i).name} × ${n}</b><a class="btn" href="#checkout/${i}">Order</a></div>`).join(""):grid([]))}
+ if(!waNumber(p))return page("Checkout",'<p class="note">This seller has no WhatsApp number yet.</p>');
+ const v=meta();
+ return page("Order on WhatsApp",`<p class="note">${p.name}, ${rs(p.price)}. Cash on Delivery. The seller confirms stock and delivery charge.</p><form onsubmit="order(event,${p.id})">${field("qty","number",`required min="1" max="${p.stock}" value="${cart[p.id]||1}" placeholder="Quantity"`)}${field("fullname","text",`required placeholder="Full name" value="${clean(v.name)}"`)}${phone("mobile",v.phone)}${locationFields(v)}<button class="btn">Send on WhatsApp</button></form>`);
+}
+
 function preview(){
  const f=[...$("#ph").files];
  $("#pv").innerHTML=f.slice(0,4).map(x=>`<img src="${URL.createObjectURL(x)}" alt="">`).join("");
@@ -69,12 +90,13 @@ async function api(path,{method="POST",body,type="application/json",token}={}){
 async function loadProducts(){
  if(!ready())return;
  try{
-  const rows=await api("/rest/v1/products?select=id,name,cat,price,stock,details,imgs,shop&approved=is.true&order=id.desc",{method:"GET"});
+  const rows=await api("/rest/v1/products?select=*&approved=is.true&order=id.desc",{method:"GET"});
   P.length=0;
-  for(const r of rows)if(CATS.includes(r.cat))P.push({...r,name:clean(r.name),shop:clean(r.shop),details:clean(r.details),imgs:r.imgs.map(clean)});
+  for(const r of rows)if(CATS.includes(r.cat))P.push({...r,name:clean(r.name),shop:clean(r.shop),details:clean(r.details),phone:clean(r.phone),district:clean(r.district),address:clean(r.address),imgs:r.imgs.map(clean)});
   for(const s of [cart,wish])for(const i in s)if(!P.some(p=>p.id==i))delete s[i];
   save();
-  if(!/#(sell|contact|checkout|account)/.test(location.hash))route();
+  if(!/#(sell|contact|checkout|account)/.test(location.hash)||(location.hash.startsWith("#checkout")&&!app.querySelector("form")))route();
+  const mine=$("#mine");if(mine)mine.innerHTML=myGrid();
  }catch(e){console.error(e)}
 }
 // shrink photos before upload
@@ -98,7 +120,8 @@ async function postProduct(e){
    imgs.push(CONFIG.supabaseUrl+"/storage/v1/object/public/products/"+path);
   }
   const v=Object.fromEntries(new FormData(f));
-  await api("/rest/v1/products",{body:JSON.stringify({...v,price:+v.price,stock:+v.stock,imgs}),token:s.access_token});
+  const row={shop:v.shop,name:v.name,cat:v.cat,price:+v.price,stock:+v.stock,details:v.details,imgs,phone:v.phone,district:v.district,address:`${v.tole}, ${v.municipality}-${v.ward}`,lat:v.lat?+v.lat:null,lng:v.lng?+v.lng:null};
+  await api("/rest/v1/products",{body:JSON.stringify(row),token:s.access_token});
   await loadProducts();location.hash="#shop";
  }catch(err){msg.textContent=err.message;btn.disabled=false}
 }
@@ -121,11 +144,23 @@ async function auth(e){
  }catch(err){msg.textContent=err.message}
 }
 function logout(){localStorage.removeItem("np_auth");route()}
+const myGrid=()=>{const s=session(),a=s?P.filter(p=>p.imgs[0].includes(`/products/${s.user.id}/`)):[];return a.length?grid(a):'<p class="note">You have no products in the shop yet.</p>'};
+async function saveProfile(e){
+ e.preventDefault();
+ const s=session(),msg=$("#msg");if(!s)return route();
+ msg.textContent="Saving…";
+ try{
+  s.user=await api("/auth/v1/user",{method:"PUT",body:JSON.stringify({data:Object.fromEntries(new FormData(e.target))}),token:s.access_token});
+  localStorage.setItem("np_auth",JSON.stringify(s));route();$("#msg").textContent="Profile saved.";
+ }catch(err){msg.textContent=err.message}
+}
 function accountPage(){
  if(!ready())return page("My account",setup);
  const s=session();
- if(s)return page("My account",`<p class="note">Signed in as ${clean(s.user.email)}</p><a class="btn" href="#sell">Post a product</a> <button class="btn" onclick="logout()">Log out</button>`);
- return page("My account",`<form onsubmit="auth(event)">${field("email","email",'required placeholder="Email"')}${field("password","password",'required minlength="8" placeholder="Password (8+ characters)"')}<button class="btn" value="in">Log in</button><button class="btn" value="new">Create account</button><p id="msg" role="status"></p></form>`);
+ if(!s)return page("My account",`<form onsubmit="auth(event)">${field("email","email",'required placeholder="Email"')}${field("password","password",'required minlength="8" placeholder="Password (8+ characters)"')}<button class="btn" value="in">Log in</button><button class="btn" value="new">Create account</button><p id="msg" role="status"></p></form>`);
+ const v=meta(),name=clean(v.name)||clean(s.user.email).split("@")[0];
+ const where=[clean(v.tole),clean(v.municipality),clean(v.district)].filter(Boolean).join(", "),map=mapLink(v.lat,v.lng);
+ return `<section class="profile"><div class="avatar">${name.charAt(0).toUpperCase()}</div><h1>${name}</h1><p>${clean(s.user.email)}</p>${v.phone?`<p>${clean(v.phone)}</p>`:""}<p>${where||"Add your location below."}</p>${map?`<p><a href="${map}" target="_blank" rel="noopener"><u>View on map</u></a></p>`:""}<a class="btn" href="#sell">Post a product</a> <button class="btn" onclick="logout()">Log out</button></section><h2>Edit profile</h2><form onsubmit="saveProfile(event)">${field("name","text",`required placeholder="Your name" value="${clean(v.name)}"`)}${phone("phone",v.phone)}${locationFields(v)}<button class="btn">Save profile</button><p id="msg" role="status"></p></form><h2>My products</h2><div id="mine">${myGrid()}</div>`;
 }
 const inCart=()=>Object.entries(cart).filter(([i])=>P.some(p=>p.id==i));
 // animated dropdowns (the real select stays for form values)
@@ -151,36 +186,14 @@ function route(){
  home:()=>`<section class="hero"><h1>Discover More.<br>Shop Better.</h1><p>A marketplace made for Nepal</p><div class="stage"><div class="ring">${CATS.map((c,i)=>`<a style="--i:${i}" href="#shop/${i}">${c}</a>`).join("")}</div></div><a class="btn" href="#shop">Shop now</a> <button class="btn" onclick="this.closest('.hero').classList.toggle('paused');this.textContent=this.textContent[0]==='P'?'Rotate':'Pause'">Pause</button></section><h2>Shop by category</h2>${cats()}<h2>Featured</h2>${grid(P.slice(0,4))}`,
  shop:()=>page("Shop",`<div class="filters" oninput="filter()"><input id="q" type="search" placeholder="Search products" aria-label="Search products"><select id="c" aria-label="Category"><option value="">All categories</option>${CATS.map((c,i)=>`<option value="${i}" ${a==i?"selected":""}>${c}</option>`).join("")}</select><input id="m" type="number" placeholder="Max price (रु.)" aria-label="Maximum price"><select id="s" aria-label="Sort"><option value="">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></div><div id="res"></div>`),
  categories:()=>page("Categories",cats()),
- product:()=>{const p=P.find(x=>x.id==a);return p?page(p.name,`<div class="gallery">${p.imgs.slice(0,4).map(s=>`<img src="${s}" alt="${p.name}">`).join("")}</div><h2>${rs(p.price)}</h2><p>${p.cat}. ${p.stock} in stock.</p><p><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" onclick="heart(${p.id})">${wish[p.id]?"Remove from wishlist":"Save to wishlist"}</button></p><h2>Ratings and reviews</h2><p>No reviews yet.</p>`):page("Product not found",grid([]))},
+ product:()=>{const p=P.find(x=>x.id==a);return p?page(p.name,`<div class="gallery">${p.imgs.slice(0,4).map(s=>`<img src="${s}" alt="${p.name}">`).join("")}</div><h2>${rs(p.price)}</h2><p>${p.cat}. ${p.stock} in stock.</p><p>${p.details||""}</p><p>${p.shop||""}${place(p)?", "+place(p):""}</p>${mapLink(p.lat,p.lng)?`<p><a href="${mapLink(p.lat,p.lng)}" target="_blank" rel="noopener"><u>Seller location on map</u></a></p>`:""}<p><a class="btn" href="#checkout/${p.id}">Order on WhatsApp</a></p><p><button class="btn" onclick="add(${p.id})">Add to cart</button> <button class="btn alt" onclick="heart(${p.id})">${wish[p.id]?"Remove from wishlist":"Save to wishlist"}</button></p><h2>Ratings and reviews</h2><p>No reviews yet.</p>`):page("Product not found",grid([]))},
  wishlist:()=>page("Wishlist",grid(P.filter(p=>wish[p.id]))),
- cart:()=>{const e=inCart();return page("Cart",e.length?e.map(([i,n])=>{const p=P.find(x=>x.id==i);return`<div class="row"><b>${p.name}</b><span>${rs(p.price)}</span><input type="number" min="0" max="${p.stock}" value="${n}" aria-label="Quantity" onchange="const v=Math.min(Math.floor(+this.value),${p.stock});v>0?cart[${i}]=v:delete cart[${i}];save();route()"></div>`}).join("")+`<h2>Subtotal ${rs(total())}</h2><a class="btn" href="#checkout">Checkout</a>`:grid([]))},
- checkout:()=>!inCart().length?page("Checkout",grid([])):page("Checkout",`<p class="note">Cash on Delivery. Your order is a request until NEPORA confirms price, stock and delivery charge with you. eSewa and Khalti are not available yet.</p><form onsubmit="order(event)">${field("Full name")}${phone()}<select name="District" aria-label="District" required><option value="">Select district</option>${DISTRICTS.map(d=>`<option>${d}</option>`)}</select>${field("Municipality / Rural municipality")}${field("Ward number","number",'required min="1" max="35"')}${field("Tole, street or landmark")}<input type="hidden" name="Items"><button class="btn">Send order request</button></form>`),
- sell:()=>!ready()?page("Sell on NEPORA",setup):!session()?page("Sell on NEPORA",'<p class="note">Log in to post a product.</p><a class="btn" href="#account">Log in or create account</a>'):page("Sell on NEPORA",`<p class="note">Add 3 or 4 clear photos. Your post appears in the shop.</p><form onsubmit="postProduct(event)">${field("shop","text",'required placeholder="Shop name"')}${phone()}${field("name","text",'required maxlength="80" placeholder="Product name"')}<select name="cat" aria-label="Category" required><option value="">Select category</option>${CATS.map(x=>`<option>${x}</option>`).join("")}</select>${field("price","number",'required min="1" placeholder="Price (NPR)"')}${field("stock","number",'required min="1" placeholder="Stock"')}<textarea name="details" rows="4" maxlength="1000" placeholder="Product details" aria-label="Product details" required></textarea><label class="btn">Choose 3 or 4 photos<input id="ph" type="file" accept="image/*" multiple hidden onchange="preview()"></label><div id="pv" class="gallery"></div><button class="btn">Post product</button><p id="msg" role="status"></p></form>`),
+ cart:()=>{const e=inCart();return page("Cart",e.length?e.map(([i,n])=>{const p=P.find(x=>x.id==i);return`<div class="row"><b>${p.name}</b><span>${rs(p.price)}</span><input type="number" min="0" max="${p.stock}" value="${n}" aria-label="Quantity" onchange="const v=Math.min(Math.floor(+this.value),${p.stock});v>0?cart[${i}]=v:delete cart[${i}];save();route()"><a class="btn" href="#checkout/${i}">Order</a></div>`}).join("")+`<h2>Subtotal ${rs(total())}</h2>`:grid([]))},
+ checkout:()=>checkoutPage(a),
+ sell:()=>!ready()?page("Sell on NEPORA",setup):!session()?page("Sell on NEPORA",'<p class="note">Log in to post a product.</p><a class="btn" href="#account">Log in or create account</a>'):page("Sell on NEPORA",`<p class="note">Add 3 or 4 clear photos. Your shop name, WhatsApp number and location will be public.</p><form onsubmit="postProduct(event)">${field("shop","text",'required placeholder="Shop name"')}${phone("phone",meta().phone,"WhatsApp number for orders")}${field("name","text",'required maxlength="80" placeholder="Product name"')}<select name="cat" aria-label="Category" required><option value="">Select category</option>${CATS.map(x=>`<option>${x}</option>`).join("")}</select>${field("price","number",'required min="1" placeholder="Price (NPR)"')}${field("stock","number",'required min="1" placeholder="How many are for sale? (quantity)"')}<textarea name="details" rows="4" maxlength="1000" placeholder="Product details" aria-label="Product details" required></textarea>${locationFields(meta())}<label class="btn">Choose 3 or 4 photos<input id="ph" type="file" accept="image/*" multiple hidden onchange="preview()"></label><div id="pv" class="gallery"></div><button class="btn">Post product</button><p id="msg" role="status"></p></form>`),
  account:()=>accountPage(),
  track:()=>soon("Order tracking","Live order status,Delivery updates")+`<p><a href="#contact"><u>Contact us about an order</u></a></p>`,
  seller:()=>soon("Seller dashboard","Seller login,Add and edit products,Image uploads,Inventory,Orders,Sales reports"),
  admin:()=>soon("Admin dashboard","Customers,Seller approval,Products and categories,Orders,Marketplace settings,Promotional banners,Activity monitoring"),
  about:()=>page("About us","<p>NEPORA is building a multi-vendor marketplace for Nepal, bringing sellers and shoppers together with clear NPR prices and Cash on Delivery.</p>"),
- contact:()=>page("Contact us",ready()?`<form onsubmit="contactUs(event)">${field("name","text",'required placeholder="Your name"')}${phone()}<textarea name="message" rows="5" maxlength="2000" placeholder="Message" aria-label="Message" required></textarea><button class="btn">Send message</button><p id="msg" role="status"></p></form>`:setup),
- privacy:()=>page("Privacy policy",'<p class="note">Draft. Have a lawyer review it before launch.</p><ul><li>Your cart and wishlist are stored in your browser.</li><li>Details in order, seller and contact forms go to NEPORA through WhatsApp or email, only when you send them.</li><li>We use them to handle your request and delivery.</li><li>Contact us to ask for correction or deletion.</li><li>Accounts, product posts and contact messages are stored with Supabase. Product posts and photos are public.</li><li>Fonts load from Google Fonts.</li></ul>'),
- terms:()=>page("Terms & conditions",'<p class="note">Draft. Have a lawyer review it before launch.</p><ul><li>An order is accepted only after NEPORA confirms it.</li><li>Prices are in NPR. Delivery charges are confirmed before dispatch.</li><li>Sellers must list genuine, legal goods with accurate details.</li><li>Return and refund terms will be published before sales begin.</li></ul>')
- };
- app.innerHTML=(pages[r]||pages.home)();
- dropdowns();
- if(r==="shop")filter();
-}
-addEventListener("hashchange",()=>{route();scrollTo(0,0)});
-save();route();loadProducts();
-
-// 3D tilt on product cards
-const still=matchMedia("(prefers-reduced-motion: reduce)");
-function flat(){document.querySelectorAll(".card,.cats a").forEach(c=>c.style.transform="")}
-app.addEventListener("pointermove",e=>{
- const c=e.target.closest(".card,.cats a");
- if(!c||still.matches)return;
- const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;
- c.style.transform=`perspective(700px) rotateX(${-y*12}deg) rotateY(${x*12}deg) translateY(-4px)`;
-});
-["pointerout","pointerup","pointercancel"].forEach(t=>app.addEventListener(t,flat));
-// page turn when the view changes
-addEventListener("hashchange",()=>{app.classList.remove("turn");void app.offsetWidth;app.classList.add("turn")});
+ contact:()=>page("Contact us",ready()?`<form onsubmit="contactUs(event)">${field("name","text",'required placeholder="Your name"')}${phone()}<textarea name="message" rows="5" maxleng
